@@ -21,7 +21,7 @@ cp .env.example .env
 
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR_SUPABASE_PUBLISHABLE_KEY
 VITE_TURNSTILE_SITE_KEY=YOUR_TURNSTILE_SITE_KEY
 ```
 
@@ -34,7 +34,7 @@ Start the dev server: `npm run dev`. Build: `npm run build`.
 Set the **same two Supabase variables** in Vercel at **Project Settings → Environment Variables** (for Production, Preview and Development), then **redeploy**:
 
 - `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `VITE_TURNSTILE_SITE_KEY` (required once CAPTCHA is enabled)
 
 Vite bakes `VITE_*` variables in at build time, so a redeploy is required after any change.
@@ -107,7 +107,7 @@ update public.profiles set role = 'admin' where username = 'YOUR_USERNAME';
 
 - [ ] Run all three migrations and deploy `register-player`.
 - [ ] Set `TURNSTILE_SECRET_KEY` secret + `VITE_TURNSTILE_SITE_KEY` in Vercel, then redeploy.
-- [ ] Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Vercel, then redeploy.
+- [ ] Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in Vercel, then redeploy.
 - [ ] Test registration with valid, invalid, expired and already-used codes.
 - [ ] Confirm Cloudflare Turnstile blocks automated submissions on the deployed domain.
 - [ ] Assign at least one admin manually in the DB; test `/admin`.

@@ -4,7 +4,7 @@ import {
   ArrowLeft, ArrowRight, Award, CalendarDays, ChevronRight, Gamepad2,
   Globe2, LockKeyhole, ShieldCheck, Trophy, Users
 } from "lucide-react";
-import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from "./supabase";
+import { isSupabaseConfigured, supabase, supabasePublishableKey, supabaseUrl } from "./supabase";
 
 const games = [
   { n: "01", title: "Trivia", desc: "Knowledge, logic and quick thinking.", type: "INDIVIDUAL" },
@@ -230,7 +230,7 @@ function Register() {
     const msg = validateStep(4);
     if (msg) { setError(msg); return; }
     if (!isSupabaseConfigured) {
-      setError("Registration is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in Vercel (Project Settings → Environment Variables) and redeploy.");
+      setError("Registration is not connected yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel (Project Settings → Environment Variables) and redeploy.");
       return;
     }
 
@@ -283,8 +283,8 @@ function Register() {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "apikey": supabaseAnonKey,
-            "Authorization": `Bearer ${supabaseAnonKey}`
+            "apikey": supabasePublishableKey,
+            "Authorization": `Bearer ${supabasePublishableKey}`
           },
           body: JSON.stringify(payload)
         });
@@ -488,7 +488,7 @@ function Login() {
 
   async function submit(e) {
     e.preventDefault(); setBusy(true); setError("");
-    if (!isSupabaseConfigured) { setError("Supabase is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY."); setBusy(false); return; }
+    if (!isSupabaseConfigured) { setError("Supabase is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY."); setBusy(false); return; }
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) setError(error.message);
     else navigate("/dashboard");
