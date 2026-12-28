@@ -1,9 +1,11 @@
 import { useNavigate } from "react-router-dom";
 import { Award, Gamepad2, Trophy } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import { rosterFor } from "../../roster.js";
 
 export default function PlayerDashboard() {
   const { profile, signOut } = useAuth();
+  const seat = rosterFor(profile);
   const navigate = useNavigate();
 
   async function handleSignOut() {
@@ -16,7 +18,7 @@ export default function PlayerDashboard() {
     <h1>YOUR ARENA.</h1>
     <div className="dashboard-card">
       <div>
-        <span className="section-kicker">PLAYER IDENTITY</span>
+        <span className="section-kicker">PLAYER IDENTITY {seat ? `/ NO. ${seat.number}` : ""}</span>
         <h2>{profile?.full_name || profile?.display_name || "Player"}</h2>
         <p>@{profile?.username} · {profile?.player_id || "ID PENDING"}</p>
       </div>

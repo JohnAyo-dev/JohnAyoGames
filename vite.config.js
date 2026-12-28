@@ -24,6 +24,9 @@ function rewriteSpaRoutes(server) {
 }
 
 export default defineConfig({
+  optimizeDeps: {
+    entries: ['index.html', 'app.html']
+  },
   plugins: [
     react(),
     {

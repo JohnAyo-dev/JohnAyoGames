@@ -1,13 +1,30 @@
-project_id = "johnayo-games"
-
-[functions.register-player]
-verify_jwt = false
+project_id = "lpumsoxaxgeokfzzhknl"
 
 [functions.login-player]
 verify_jwt = false
 
-[functions.provision-admin]
-verify_jwt = false
-
 [functions.admin-players]
 verify_jwt = true
+
+[auth]
+additional_redirect_urls = ["https://johnayogames-johnayookeyode-9425s-projects.vercel.app/", "https://johnayogames-johnayookeyode-9425s-projects.vercel.app/**", "https://johnayogames-*-johnayookeyode-9425s-projects.vercel.app", "https://johnayogames-*-johnayookeyode-9425s-projects.vercel.app/**"]
+site_url = "https://johnayogames-johnayookeyode-9425s-projects.vercel.app/"
+
+[auth.email]
+enable_confirmations = true
+max_frequency = "1m0s"
+otp_length = 8
+
+[auth.sms]
+enable_confirmations = true
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[db.pooler]
+default_pool_size = 15
+max_client_conn = 200
+
+[storage.vector]
+enabled = false

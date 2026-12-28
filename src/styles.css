@@ -137,3 +137,22 @@
 .admin-identity{display:inline-flex;align-items:center;gap:10px;border:1px solid #493639;padding:8px 12px;margin-bottom:20px;font-size:10px;color:#a99e9b;letter-spacing:1px}
 .admin-identity strong{color:var(--red);font-family:"Barlow Condensed";font-size:16px;letter-spacing:1px}
 @media(max-width:900px){.auth-page{grid-template-columns:1fr}.auth-showcase{border-right:0;border-bottom:1px solid var(--line);min-height:300px}.auth-panel{padding:32px 18px 60px}}
+.admin-temp-credential{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:16px 18px;margin:0 0 18px;background:#211719;border:1px solid #8d3039;color:#eee}
+.admin-temp-credential>div:first-child{display:grid;gap:7px;min-width:0}
+.admin-temp-credential strong{font-family:"Barlow Condensed",sans-serif;letter-spacing:1px;color:#f08089;font-size:13px}
+.admin-temp-credential span{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;font-size:15px}
+.admin-temp-credential small{color:#b9aeab;line-height:1.5}
+.admin-temp-actions{display:flex;align-items:center;gap:12px;flex:none}
+@media(max-width:600px){.admin-temp-credential{align-items:flex-start;flex-direction:column}.admin-temp-actions{width:100%;justify-content:flex-end}}
+.roster-panel{margin-top:36px;border:1px solid #493639;background:rgba(16,13,14,.72);max-width:560px}
+.roster-panel-head{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #39292c;color:#e66b75;font-size:9px;font-weight:800;letter-spacing:1.4px}
+.roster-panel-head span:last-child{color:#8d7e7d}
+.roster-grid{display:grid;grid-template-columns:1fr;max-height:260px;overflow:auto}
+.roster-row{display:grid;grid-template-columns:34px 92px 1fr 1fr;gap:8px;align-items:center;width:100%;padding:7px 12px;border:0;border-bottom:1px solid #2b2022;background:transparent;color:#d8cecb;text-align:left;font-family:"DM Sans",sans-serif;font-size:11px;cursor:pointer}
+.roster-row:last-child{border-bottom:0}
+.roster-row:hover,.roster-row:focus-visible{background:rgba(227,38,54,.14);outline:none}
+.roster-no{color:var(--red);font-weight:800;font-family:"Barlow Condensed",sans-serif;font-size:14px}
+.roster-id{color:#f6eeec;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px}
+.roster-name{font-weight:700}
+.roster-user{color:#a99e9b;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:10px;overflow-wrap:anywhere}
+@media(max-width:600px){.roster-row{grid-template-columns:28px 78px 1fr;gap:6px}.roster-user{grid-column:2 / -1;font-size:9px}}

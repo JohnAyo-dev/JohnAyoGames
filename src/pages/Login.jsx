@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Globe2, LockKeyhole, ShieldCheck, Trophy } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { ROSTER } from "../roster.js";
 
 export default function Login() {
   const {
@@ -42,8 +43,8 @@ export default function Login() {
     const cleanName = name.trim();
     const cleanUsername = username.trim();
     if (!cleanName) { setError("Please enter your name."); return; }
-    if (!/^[A-Za-z0-9_]{3,20}$/.test(cleanUsername)) {
-      setError("Username must be 3-20 letters, numbers or underscores.");
+    if (!/^[A-Za-z0-9_.?¿]{2,30}$/.test(cleanUsername)) {
+      setError("Username must match the Season 01 roster (2-30 letters, numbers, dots, underscores, ? or ¿).");
       return;
     }
     if (!password) { setError("Please enter your password."); return; }
@@ -161,13 +162,37 @@ export default function Login() {
           <div><Globe2 size={18}/><span>ONLINE &amp; ASYNCHRONOUS</span></div>
         </div>
         <div className="auth-season-stamp"><span>SEASON</span><strong>01</strong><span>THE INAUGURAL ARENA</span></div>
+        <div className="roster-panel">
+          <div className="roster-panel-head"><span>SEASON 01 ROSTER</span><span>NO. / ID / NAME / USERNAME</span></div>
+          <div className="roster-grid">
+            {ROSTER.map((entry) => (
+              <button
+                type="button"
+                className="roster-row"
+                key={entry.player_id}
+                onClick={() => {
+                  setName(entry.name);
+                  setUsername(entry.username);
+                  setError("");
+                  document.getElementById("login-password")?.focus();
+                }}
+                title={`Select ${entry.name}'s name and username`}
+              >
+                <span className="roster-no">{entry.number}</span>
+                <span className="roster-id">{entry.player_id}</span>
+                <span className="roster-name">{entry.name}</span>
+                <span className="roster-user">{entry.username}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </section>
     <section className="auth-panel">
       <form className="auth-form" onSubmit={submit} noValidate>
         <div className="form-title"><span>PLAYER LOGIN / SEASON 01</span><span>SECURE ACCESS</span></div>
         <h2 className="auth-form-heading">WELCOME TO THE ARENA.</h2>
-        <p className="auth-form-sub">Enter the exact details from your registration.</p>
+        <p className="auth-form-sub">Select your seat from the Season 01 roster, then enter your password.</p>
         <label>NAME
           <input type="text" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} placeholder="Your registered name" />
         </label>
@@ -177,6 +202,7 @@ export default function Login() {
         <label>PASSWORD
           <span className="password-wrap">
             <input
+              id="login-password"
               type={showPassword ? "text" : "password"}
               autoComplete="current-password"
               required

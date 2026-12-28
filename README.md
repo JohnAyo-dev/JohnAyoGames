@@ -1,23 +1,25 @@
 ﻿# JohnAyo Games — Season 01
 
-React + Vite + Supabase site for a private, invite-only 7-day online gaming tournament (16–24 players), with username-based authentication, role-gated dashboards, and server-side account provisioning.
+React + Vite + Supabase site for a private, roster-locked 7-day online gaming tournament, with username-based authentication and role-gated dashboards.
 
 ## Architecture
 - Frontend: React 18 + Vite 6 + React Router 6 (`src/`), multi-page build with standalone HTML pages at the repo root and `app.html` as the React SPA entry.
-- Auth/data: Supabase Auth (GoTrue), Postgres with RLS, and Deno Edge Functions (`supabase/functions/`).
+- Auth/data: Supabase Auth (GoTrue), Postgres with RLS, and two Deno Edge Functions (`supabase/functions/`).
 - Root `index.html` is the public homepage. Non-file SPA routes rewrite to `/app.html` via `vercel.json`.
-- `src/lib/supabase.js` re-exports the browser client from `src/supabase.js`. Only the publishable/anon key is ever used in the browser; the service-role key stays strictly in Edge Functions.
+- `src/lib/supabase.js` re-exports the browser client from `src/supabase.js`. Only the publishable/anon key is used in the browser; the service-role key stays strictly in Edge Functions.
+- `src/roster.js` holds the public Season 01 identifiers (No., ID, Name, Username — no passwords) used on the login page and dashboards.
 
 ## Local setup
 ```bash
 npm install
 cp .env.example .env.local
-npm run dev
+npm start
 ```
+`npm start` serves the Vite app on `http://127.0.0.1:5173`, including the `/login` and `/leaderboard` route fallback.
+
 Set in `.env.local` / Vercel (`VITE_*` only, never the service-role key):
-- `VITE_SUPABASE_URL` — e.g. `https://YOUR_PROJECT.supabase.co`
-- `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
-- `VITE_TURNSTILE_SITE_KEY` (optional, Cloudflare Turnstile)
+- `VITE_SUPABASE_URL` — optional in production; `src/supabase.js` defaults to the live project URL
+- `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`) — optional in production; defaults to the live publishable key
 
 Build & preview:
 ```bash
@@ -26,75 +28,46 @@ npm run preview
 ```
 
 ## Vercel
-Framework: Vite. Set the same `VITE_*` env vars in Vercel Project Settings → Environment Variables, then redeploy. `vercel.json` rewrites SPA routes to `/app.html` while serving root static `.html` files directly.
+Framework: Vite. `src/supabase.js` falls back to the project's public URL and publishable key, so no `VITE_*` env vars are required for deployment. `vercel.json` rewrites SPA routes to `/app.html` while serving root static `.html` files directly.
 
 ## Supabase setup
-Run migrations in order in the Supabase SQL Editor:
-1. `supabase/migrations/001_initial_schema.sql`
-2. `supabase/migrations/002_season01_registration_update.sql`
-3. `supabase/migrations/003_role_protection.sql`
-4. `supabase/migrations/004_players_admin_trivia.sql` (players view, Trivia game, scoring RPC)
-5. `supabase/migrations/005_public_leaderboard.sql`
-6. `supabase/migrations/006_auth_system.sql` (adds `player_id`, `status`, `must_change_password`, `updated_at`, DB-generated `JAG-0001` / `ADM-0001` IDs, RLS/trigger protection, `clear_must_change_password` RPC)
+Remote migrations applied in order (`001`–`007`, hosted `008_auth_hardening`, `009_roster_usernames.sql`):
+- `006_auth_system.sql` — adds `player_id`, `status`, `must_change_password`, `updated_at`, DB-generated `JAG-####` / `ADM-####` IDs, trigger/RLS protection, `clear_must_change_password` RPC.
+- `007_restore_supabase_grants.sql` — restores legacy broad grants (must be paired with hosted `008_auth_hardening`, which repairs sequences and restores least-privilege grants).
+- `009_roster_usernames.sql` — allows `^[A-Za-z0-9_.?¿]{2,30}$` usernames and adds a case-insensitive unique index on `lower(username)`.
 
 ### Edge Functions
-Set server-side secrets (never in `VITE_*`):
-```bash
-supabase secrets set PROVISIONING_SECRET=long-random-bootstrap-secret
-supabase secrets set ADMIN_INITIAL_PASSWORD=your-strong-initial-password
-supabase secrets set ADMIN_EMAIL=admin@johnayogames.com
-supabase secrets set TURNSTILE_SECRET_KEY=your_turnstile_secret_key
-```
-`SUPABASE_SERVICE_ROLE_KEY` is provided automatically to Edge Functions.
+Only two functions are deployed on the project:
+- `login-player` (`verify_jwt = false`) — verifies Name + Username (case-insensitive, `.ilike`) + Password against Supabase Auth via the GoTrue password grant, then returns a session and safe profile. Generic `401` on any failure (no account enumeration). Only `status = 'active'` accounts can sign in.
+- `admin-players` (`verify_jwt = true`) — caller must be an active admin. Actions: `set_status`, `reset_password`, `change_own_password`. `create` is disabled (403) so the roster cannot be expanded.
 
-Deploy functions:
+Server-side secrets (never in `VITE_*` or this repository):
+- `PASSWORD_PEPPER` — appended to every password before it is sent to GoTrue, allowing GoTrue's 6-character minimum to be satisfied while roster passwords remain short and exact. `login-player` and `admin-players` apply the same pepper.
+- `SUPABASE_SERVICE_ROLE_KEY` — provided automatically to Edge Functions.
+
+Deploy:
 ```bash
 supabase functions deploy login-player --no-verify-jwt
-supabase functions deploy provision-admin --no-verify-jwt
 supabase functions deploy admin-players
-supabase functions deploy register-player --no-verify-jwt
 ```
-`supabase/config.toml` declares `verify_jwt = false` for `login-player`, `provision-admin`, `register-player` and `verify_jwt = true` for `admin-players`. All functions enforce CORS against the allowed origins listed in each function.
+`supabase/config.toml` declares `verify_jwt = false` for `login-player` and `verify_jwt = true` for `admin-players`. Both enforce CORS against allowed `vercel.app` and localhost origins.
 
-### Provision the initial administrator
-No admin account is created automatically by the repo. After running migrations and deploying `provision-admin`, call it once with the provisioning secret:
-```bash
-curl -X POST "https://YOUR_PROJECT.supabase.co/functions/v1/provision-admin" \
-  -H "apikey: YOUR_PUBLISHABLE_KEY" \
-  -H "x-provisioning-secret: YOUR_PROVISIONING_SECRET"
-```
-This creates `admin@johnayogames.com` with Name `admin`, Username `admin`, role `admin`, `ADM-0001`, and `must_change_password = true` using the password from `ADMIN_INITIAL_PASSWORD` (hashed by Supabase Auth, never stored in the repo). The endpoint refuses if an admin already exists. Remove the bootstrap secret or rotate it after provisioning. On first login the admin is required to set a new password.
+### Season 01 roster
+The 15 accounts are fixed to `src/roster.js` and `public.profiles`. Number `00` maps to `ADM-0000`, numbers `01`–`14` map to `JAG-0001`–`JAG-0014`. All accounts have `status = 'active'` and `must_change_password = false` so the assigned passwords work immediately. Passwords are hashed by Supabase Auth (with `PASSWORD_PEPPER`); no plaintext passwords exist in the repo or `profiles` table.
 
-### Adding the other 12 players
-The 12 registered participants are not provisioned; do not invent their names or usernames. From `/admin/dashboard`, use **Provision a player** (calls `admin-players` with `action: "create"`), or call the function with an admin JWT:
-```bash
-curl -X POST "https://YOUR_PROJECT.supabase.co/functions/v1/admin-players" \
-  -H "apikey: YOUR_PUBLISHABLE_KEY" \
-  -H "Authorization: Bearer ADMIN_ACCESS_TOKEN" \
-  -d '{"action":"create","full_name":"Full Name","username":"player_username"}'
-```
-Player IDs (`JAG-0001`, `JAG-0002`, ...) are generated by the database. Passwords are generated or supplied once, hashed by Supabase Auth, and never returned. Newly provisioned accounts have `must_change_password = true`. Admins can also `set_status` (`active`/`pending`/`suspended`) and `reset_password` via the same function and dashboard.
+The login page displays the roster's public identifiers (`No. / ID / Name / Username`, no passwords) and selecting a row fills Name and Username, leaving only the password to type. Self-registration (`/register`) and `register-player` are disabled/removed; `admin-players` rejects `create`.
 
 ## Routes
 - `/` — public standalone homepage (`index.html`)
-- `/login` — React login page (Name, Username, Password + visibility toggle, first-login password change)
-- `/player/dashboard` — protected, `role = player` (redirects to `/login` when unauthenticated)
-- `/admin/dashboard` — protected, `role = admin` (player provisioning and status/password management foundation)
+- `/login` — React login page (Name, Username, Password + visibility toggle + Season 01 roster)
+- `/player/dashboard` — protected, `role = player`
+- `/admin/dashboard` — protected, `role = admin` (status/password management for fixed roster)
 - `/leaderboard` — public-safe standings view
-- `/register` — legacy invitation registration flow
-- `/dashboard`, `/admin` — redirects to `/player/dashboard`, `/admin/dashboard`
-- `/login.html`, `/register.html` — redirect to `/login`
+- `/register`, `/dashboard`, `/admin`, `/login.html`, `/register.html` — redirects to `/login`, `/player/dashboard`, `/admin/dashboard`, `/login`, `/login`
 
-Role checks are enforced both in React (`AuthContext`, `ProtectedRoute`) and in the database (RLS + `prevent_privileged_field_changes` trigger). privileged profile fields (`role`, `player_id`, `status`, `is_active`, `must_change_password`) can only be changed by `service_role`/`postgres`.
+Role checks are enforced in React (`AuthContext`, `ProtectedRoute`) and in Postgres (RLS + `prevent_privileged_field_changes` trigger). Privileged profile fields (`role`, `player_id`, `status`, `is_active`, `must_change_password`) can only be changed by `service_role`/`postgres`.
 
-## Testing checklist
-Run after migrations, function deployment, and admin provisioning:
-- Admin login with correct/wrong Name, Username, Password; generic error (no account enumeration)
-- First-login password change required, then redirect to `/admin/dashboard`
-- Player login redirects to `/player/dashboard`; player cannot access `/admin/dashboard`
-- Unauthenticated access to protected routes redirects to `/login`
-- Session persistence on reload and sign-out
-- Duplicate username prevention and `JAG-0001`... ID generation
-- Suspended/pending accounts cannot sign in
-- Password visibility toggle on login form
-- `npm run build` succeeds
+## Verification status
+- `npm run build` succeeds.
+- All 15 roster logins verified against live `login-player` (`STATUS=200`, valid session, correct `role`/`player_id`, `must_change_password=false`); wrong credentials return generic `401`.
+- Single active admin (`ADM-0000`) and no extra accounts; registration endpoints and functions removed.

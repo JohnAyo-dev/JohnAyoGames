@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
+import { rosterFor } from "../../roster.js";
 
 const PLAYER_FIELDS = "id,player_id,full_name,display_name,username,role,status,must_change_password,created_at";
 
@@ -14,8 +15,7 @@ export default function AdminDashboard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [form, setForm] = useState({ full_name: "", username: "", password: "" });
-  const [showPassword, setShowPassword] = useState(false);
+  const [temporaryPassword, setTemporaryPassword] = useState("");
 
   const loadPlayers = useCallback(async () => {
     setLoading(true);
@@ -35,6 +35,7 @@ export default function AdminDashboard() {
     setBusy(true);
     setError("");
     setMessage("");
+    setTemporaryPassword("");
     try {
       const { data, error: invokeError } = await supabase.functions.invoke("admin-players", { body });
       if (invokeError) {
@@ -45,23 +46,6 @@ export default function AdminDashboard() {
       return data;
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function createPlayer(e) {
-    e.preventDefault();
-    try {
-      const result = await callAdmin({
-        action: "create",
-        full_name: form.full_name.trim(),
-        username: form.username.trim(),
-        password: form.password || undefined
-      });
-      setMessage(`${result.player.full_name} provisioned as ${result.player.player_id} (@${result.player.username}).`);
-      setForm({ full_name: "", username: "", password: "" });
-      await loadPlayers();
-    } catch (err) {
-      setError(err.message || "Could not create player.");
     }
   }
 
@@ -77,7 +61,8 @@ export default function AdminDashboard() {
 
   async function resetPassword(player) {
     try {
-      await callAdmin({ action: "reset_password", player_id: player.id });
+      const result = await callAdmin({ action: "reset_password", player_id: player.id });
+      setTemporaryPassword(result.temporary_password || "");
       setMessage(`Password reset for ${player.username}. They must set a new password on next login.`);
       await loadPlayers();
     } catch (err) {
@@ -99,41 +84,35 @@ export default function AdminDashboard() {
         <button className="button button-ghost" onClick={handleSignOut}>SIGN OUT</button>
       </div>
     </div>
-    <div className="admin-identity"><span>ADMIN ID</span><strong>{profile?.player_id || "ADM-0001"}</strong><span>@{profile?.username}</span></div>
+    <div className="admin-identity"><span>ADMIN ID</span><strong>{profile?.player_id || "ADM-0000"}</strong><span>@{profile?.username}</span></div>
     {error && <div className="alert error" role="alert">{error}</div>}
     {message && <div className="alert success" role="status">{message}</div>}
+    {temporaryPassword && <div className="admin-temp-credential" role="status">
+      <div><strong>ONE-TIME TEMPORARY PASSWORD</strong><span>{temporaryPassword}</span><small>Share it privately with the player. They must replace it at first sign-in.</small></div>
+      <div className="admin-temp-actions">
+        <button className="button button-ghost" type="button" onClick={async () => {
+          try { await navigator.clipboard.writeText(temporaryPassword); setMessage("Temporary password copied. Share it privately with the player."); }
+          catch { setError("Copy was blocked by the browser. Select the temporary password and copy it manually."); }
+        }}>COPY</button>
+        <button className="link-btn" type="button" onClick={() => setTemporaryPassword("")}>HIDE</button>
+      </div>
+    </div>}
 
     <div className="admin-grid">
       <section className="admin-section">
-        <h2>Provision a player</h2>
-        <form className="admin-form" onSubmit={createPlayer}>
-          <label>FULL NAME<input required value={form.full_name} onChange={e => setForm(s => ({ ...s, full_name: e.target.value }))} placeholder="Player's full name" /></label>
-          <label>USERNAME<input required pattern="[A-Za-z0-9_]{3,20}" value={form.username} onChange={e => setForm(s => ({ ...s, username: e.target.value }))} placeholder="3-20 letters, numbers or underscores" /></label>
-          <label>INITIAL PASSWORD <span className="optional">OPTIONAL — GENERATED IF BLANK</span>
-            <span className="password-wrap">
-              <input
-                type={showPassword ? "text" : "password"}
-                minLength="8"
-                value={form.password}
-                onChange={e => setForm(s => ({ ...s, password: e.target.value }))}
-                placeholder="Leave blank to generate"
-              />
-              <button className="password-toggle" type="button" onClick={() => setShowPassword(v => !v)}>{showPassword ? "HIDE" : "SHOW"}</button>
-            </span>
-          </label>
-          <button className="button button-red" type="submit" disabled={busy}>{busy ? "PROVISIONING..." : "CREATE PLAYER"}</button>
-        </form>
-        <p className="muted" style={{ marginTop: 12 }}>Player IDs (JAG-0001, JAG-0002...) are generated by the database. Passwords are never shown or stored in plain text.</p>
+        <h2>Fixed Season 01 roster</h2>
+        <p className="muted">Only the 15 published accounts (No. 00–14) can sign in. Self-registration and new account creation are disabled. You can suspend a seat or reset its password from the table.</p>
       </section>
 
       <section className="admin-section">
         <h2>Accounts ({players.length})</h2>
         <div className="table-wrap">
           <table className="admin-table">
-            <thead><tr><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>NO.</th><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>
               {players.map(p => (
                 <tr key={p.id}>
+                  <td>{rosterFor(p)?.number || "-"}</td>
                   <td>{p.player_id || "-"}</td>
                   <td>{p.full_name || p.display_name}</td>
                   <td>@{p.username}</td>
@@ -147,7 +126,7 @@ export default function AdminDashboard() {
                   </td>
                 </tr>
               ))}
-              {players.length === 0 && <tr><td colSpan="6" className="muted">No accounts yet.</td></tr>}
+              {players.length === 0 && <tr><td colSpan="7" className="muted">No accounts yet.</td></tr>}
             </tbody>
           </table>
         </div>

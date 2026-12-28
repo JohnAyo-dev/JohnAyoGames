@@ -37,6 +37,7 @@ Deno.serve(async (request: Request) => {
 
   const projectUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const passwordPepper = Deno.env.get("PASSWORD_PEPPER") || "";
   const publishableKey = request.headers.get("apikey");
   if (!projectUrl || !serviceRoleKey || !publishableKey) {
     console.error("Login function is missing its Supabase runtime configuration.");
@@ -48,7 +49,7 @@ Deno.serve(async (request: Request) => {
     const name = typeof body?.name === "string" ? body.name.trim() : "";
     const username = typeof body?.username === "string" ? body.username.trim() : "";
     const password = typeof body?.password === "string" ? body.password : "";
-    if (!name || name.length > 120 || !/^[A-Za-z0-9_]{3,20}$/.test(username) || !password || password.length > 1024) {
+    if (!name || name.length > 120 || !/^[A-Za-z0-9_.?¿]{2,30}$/.test(username) || !password || password.length > 1024) {
       return invalidCredentials();
     }
 
@@ -58,7 +59,7 @@ Deno.serve(async (request: Request) => {
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("id,username,full_name,display_name,role,player_id,status,must_change_password")
-      .eq("username", username)
+      .ilike("username", username)
       .maybeSingle();
 
     const savedName = String(profile?.full_name || profile?.display_name || "").trim();
@@ -81,7 +82,7 @@ Deno.serve(async (request: Request) => {
         "Content-Type": "application/json",
         "apikey": publishableKey
       },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password: `${password}${passwordPepper}` })
     });
     if (!authResponse.ok) return invalidCredentials();
 

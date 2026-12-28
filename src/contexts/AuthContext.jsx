@@ -18,7 +18,6 @@ export function AuthProvider({ children }) {
       .eq("id", userId)
       .maybeSingle();
     if (error || !data) return null;
-    setProfile(data);
     return data;
   }, []);
 
@@ -28,22 +27,42 @@ export function AuthProvider({ children }) {
       return;
     }
     let active = true;
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!active) return;
-      setSession(data.session || null);
-      if (data.session?.user) await loadProfile(data.session.user.id);
-      if (active) setLoading(false);
-    })();
-
-    const { data: listener } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
-      if (!active) return;
+    let requestId = 0;
+    const hydrate = async (nextSession) => {
+      const currentRequest = ++requestId;
       setSession(nextSession || null);
-      if (nextSession?.user) {
-        await loadProfile(nextSession.user.id);
-      } else {
+      if (!nextSession?.user) {
         setProfile(null);
+        setLoading(false);
+        return;
       }
+      setProfile(null);
+      setLoading(true);
+      const nextProfile = await loadProfile(nextSession.user.id);
+      if (!active || currentRequest !== requestId) return;
+      setProfile(nextProfile);
+      setLoading(false);
+    };
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      // Supabase holds an internal auth lock during this callback. Defer profile
+      // queries until the callback returns to avoid waiting on that same lock.
+      setTimeout(() => { if (active) void hydrate(nextSession); }, 0);
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return;
+      if (error) {
+        setSession(null);
+        setProfile(null);
+        setLoading(false);
+        return;
+      }
+      void hydrate(data.session || null);
+    }).catch(() => {
+      if (!active) return;
+      setSession(null);
+      setProfile(null);
       setLoading(false);
     });
 
@@ -54,12 +73,18 @@ export function AuthProvider({ children }) {
   }, [loadProfile]);
 
   const refreshProfile = useCallback(async () => {
+    if (!supabase) {
+      setProfile(null);
+      return null;
+    }
     const { data } = await supabase.auth.getUser();
     if (!data.user) {
       setProfile(null);
       return null;
     }
-    return loadProfile(data.user.id);
+    const nextProfile = await loadProfile(data.user.id);
+    setProfile(nextProfile);
+    return nextProfile;
   }, [loadProfile]);
 
   const signIn = useCallback(async ({ name, username, password }) => {
@@ -94,10 +119,10 @@ export function AuthProvider({ children }) {
 
   const changePassword = useCallback(async (newPassword) => {
     if (!supabase) throw new Error("Supabase is not configured.");
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    if (error) throw error;
-    const { error: rpcError } = await supabase.rpc("clear_must_change_password");
-    if (rpcError) throw rpcError;
+    const { data, error } = await supabase.functions.invoke("admin-players", {
+      body: { action: "change_own_password", password: newPassword }
+    });
+    if (error || data?.error) throw new Error(data?.error || error?.message || "Could not update your password.");
     return refreshProfile();
   }, [refreshProfile]);
 

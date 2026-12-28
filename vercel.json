@@ -1,3 +1,13 @@
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }]
+  "rewrites": [
+    { "source": "/login", "destination": "/app.html" },
+    { "source": "/login/", "destination": "/app.html" },
+    { "source": "/leaderboard", "destination": "/app.html" },
+    { "source": "/leaderboard/", "destination": "/app.html" },
+    { "source": "/register", "destination": "/app.html" },
+    { "source": "/player/dashboard", "destination": "/app.html" },
+    { "source": "/admin/dashboard", "destination": "/app.html" },
+    { "source": "/dashboard", "destination": "/app.html" },
+    { "source": "/admin", "destination": "/app.html" }
+  ]
 }
