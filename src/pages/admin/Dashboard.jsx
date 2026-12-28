@@ -102,7 +102,7 @@ export default function AdminDashboard() {
     <div className="admin-grid">
       <section className="admin-section">
         <h2>Fixed Season 01 roster</h2>
-        <p className="muted">Only the 15 published accounts (No. 00–14) can sign in. Self-registration and new account creation are disabled. You can suspend a seat or reset its password from the table.</p>
+        <p className="muted">Only the 16 published accounts (No. 00–15) can sign in. Self-registration and new account creation are disabled. You can suspend a seat or reset its password from the table.</p>
       </section>
 
       <section className="admin-section">
