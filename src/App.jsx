@@ -8,8 +8,10 @@ import { isSupabaseConfigured, supabase } from "./supabase";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
 import Login from "./pages/Login.jsx";
+import Trivia from "./pages/Trivia.jsx";
 import PlayerDashboard from "./pages/player/Dashboard.jsx";
 import AdminDashboard from "./pages/admin/Dashboard.jsx";
+import { LeaderboardSkeleton } from "./components/common/LoadingSkeletons.jsx";
 
 const games = [
   { n: "01", title: "Trivia", desc: "Knowledge, logic and quick thinking.", type: "INDIVIDUAL" },
@@ -141,7 +143,7 @@ function Leaderboard() {
       <button className="button button-ghost" type="button" onClick={loadStandings} disabled={loading}>{loading ? "UPDATING..." : "REFRESH STANDINGS"}</button>
     </div>
     {error && <div className="alert error" role="alert">{error}</div>}
-    {loading && <div className="leaderboard-empty" aria-live="polite">LOADING OFFICIAL STANDINGS...</div>}
+    {loading && <LeaderboardSkeleton />}
     {!loading && !error && !hasScores && <div className="leaderboard-empty"><Trophy size={28}/><h2>THE TABLE IS WAITING.</h2><p>Verified scores will appear here when the first results are recorded.</p></div>}
     {hasScores && <div className="leaderboard-table-wrap"><table className="leaderboard-table">
       <thead><tr><th scope="col">RANK</th><th scope="col">PLAYER</th><th scope="col">VERIFIED POINTS</th><th scope="col">SCORED ROUNDS</th></tr></thead>
@@ -164,6 +166,7 @@ export default function App() {
     <Route path="/login" element={<Login/>}/>
     <Route path="/leaderboard" element={<Leaderboard/>}/>
     <Route path="/player/dashboard" element={<ProtectedRoute role="player"><PlayerDashboard/></ProtectedRoute>}/>
+    <Route path="/trivia" element={<ProtectedRoute role="player"><Trivia/></ProtectedRoute>}/>
     <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard/></ProtectedRoute>}/>
     <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace/>}/>
     <Route path="/admin" element={<Navigate to="/admin/dashboard" replace/>}/>

@@ -39,7 +39,7 @@ Remote migrations applied in order (`001`–`007`, hosted `008_auth_hardening`, 
 ### Edge Functions
 Only two functions are deployed on the project:
 - `login-player` (`verify_jwt = false`) — verifies Name + Username (case-insensitive, `.ilike`) + Password against Supabase Auth via the GoTrue password grant, then returns a session and safe profile. Generic `401` on any failure (no account enumeration). Only `status = 'active'` accounts can sign in.
-- `admin-players` (`verify_jwt = true`) — caller must be an active admin. Actions: `set_status`, `reset_password`, `change_own_password`. `create` is disabled (403) so the roster cannot be expanded.
+- `admin-players` (`verify_jwt = true`) — caller must be active; any active player or admin may change their own password, while `set_status` and `reset_password` require an admin. `create` is disabled (403) so the roster cannot be expanded.
 
 Server-side secrets (never in `VITE_*` or this repository):
 - `PASSWORD_PEPPER` — appended to every password before it is sent to GoTrue, allowing GoTrue's 6-character minimum to be satisfied while roster passwords remain short and exact. `login-player` and `admin-players` apply the same pepper.
@@ -53,9 +53,9 @@ supabase functions deploy admin-players
 `supabase/config.toml` declares `verify_jwt = false` for `login-player` and `verify_jwt = true` for `admin-players`. Both enforce CORS against allowed `vercel.app` and localhost origins.
 
 ### Season 01 roster
-The 15 accounts are fixed to `src/roster.js` and `public.profiles`. Number `00` maps to `ADM-0000`, numbers `01`–`14` map to `JAG-0001`–`JAG-0014`. All accounts have `status = 'active'` and `must_change_password = false` so the assigned passwords work immediately. Passwords are hashed by Supabase Auth (with `PASSWORD_PEPPER`); no plaintext passwords exist in the repo or `profiles` table.
+`src/roster.js` contains the 14 public participant entries (numbers `01`–`14`, IDs `JAG-0001`–`JAG-0014`) used to fill the Name and Username fields. The admin account remains in Supabase but is not included in this client-side roster; an administrator can sign in by entering the admin Name and Username manually. The roster is presentation data and does not create accounts or validate passwords. Authentication status and password hashes remain in Supabase Auth.
 
-The login page displays the roster's public identifiers (`No. / ID / Name / Username`, no passwords) and selecting a row fills Name and Username, leaving only the password to type. Self-registration (`/register`) and `register-player` are disabled/removed; `admin-players` rejects `create`.
+The login page displays participant rows only (`No. / ID / Name / Username`, no passwords); the administrator account remains in Supabase but is absent from the client roster. Selecting a participant fills Name and Username, leaving only the password to type. Self-registration (`/register`) and `register-player` are disabled/removed; `admin-players` rejects `create`.
 
 ## Routes
 - `/` — public standalone homepage (`index.html`)
@@ -69,5 +69,4 @@ Role checks are enforced in React (`AuthContext`, `ProtectedRoute`) and in Postg
 
 ## Verification status
 - `npm run build` succeeds.
-- All 15 roster logins verified against live `login-player` (`STATUS=200`, valid session, correct `role`/`player_id`, `must_change_password=false`); wrong credentials return generic `401`.
-- Single active admin (`ADM-0000`) and no extra accounts; registration endpoints and functions removed.
+- Frontend build and function source syntax are checked locally. Hosted credentials and account state require verification against the connected Supabase project; no plaintext credentials are kept in the repository.

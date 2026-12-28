@@ -1,12 +1,13 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext.jsx";
+import { AuthPageSkeleton } from "../components/common/LoadingSkeletons.jsx";
 
 export default function ProtectedRoute({ children, role }) {
   const { loading, isAuthenticated, profile, mustChangePassword } = useAuth();
   const location = useLocation();
 
   if (loading) {
-    return <main className="auth-loading"><span>LOADING SESSION...</span></main>;
+    return <AuthPageSkeleton />;
   }
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;

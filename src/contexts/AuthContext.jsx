@@ -95,11 +95,20 @@ export function AuthProvider({ children }) {
       body: { name: name.trim(), username: username.trim(), password }
     });
     if (error) {
-      const message = error?.context?.error || error?.message || "";
-      if (/FunctionsHttpError|Edge Function/i.test(message) && /404|not found/i.test(message)) {
+      const status = error?.context?.status;
+      if (status === 404) {
         throw new Error("Sign-in service is not deployed yet. Ask the organiser to deploy the login-player Edge Function.");
       }
-      throw new Error("We couldn't verify those details. Check your name, username and password, then try again.");
+      if (status === 503) {
+        throw new Error("Sign-in is temporarily unavailable. The organiser needs to check the login-player function configuration.");
+      }
+      if (status === 403) {
+        throw new Error("This site is not allowed to use the sign-in service. Ask the organiser to add this site to the function's allowed origins.");
+      }
+      if (status === 401) {
+        throw new Error("We couldn't verify those details. Check your name, username and password, then try again.");
+      }
+      throw new Error("Could not reach the sign-in service. Check your connection and try again.");
     }
     if (!data?.session?.access_token || !data?.session?.refresh_token) {
       throw new Error(data?.error || "We couldn't verify those details. Check your name, username and password, then try again.");

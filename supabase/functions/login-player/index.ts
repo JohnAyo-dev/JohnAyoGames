@@ -56,10 +56,13 @@ Deno.serve(async (request: Request) => {
     const admin = createClient(projectUrl, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
+    // ILIKE treats '_' and '%' as pattern operators. Escape them so official
+    // roster usernames are matched literally while remaining case-insensitive.
+    const escapedUsername = username.replace(/[\\%_]/g, "\\$&");
     const { data: profile, error: profileError } = await admin
       .from("profiles")
       .select("id,username,full_name,display_name,role,player_id,status,must_change_password")
-      .ilike("username", username)
+      .ilike("username", escapedUsername)
       .maybeSingle();
 
     const savedName = String(profile?.full_name || profile?.display_name || "").trim();

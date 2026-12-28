@@ -64,13 +64,34 @@ Deno.serve(async (request: Request) => {
     .select("id,role,status")
     .eq("id", authResult.user.id)
     .maybeSingle();
-  if (callerError || !caller || caller.role !== "admin" || caller.status !== "active") {
-    return reply(403, { error: "Administrator access required." });
+  if (callerError || !caller || caller.status !== "active") {
+    return reply(403, { error: "An active account is required." });
   }
 
   try {
     const body = await request.json();
     const action = typeof body?.action === "string" ? body.action : "";
+
+    // Every active account may change its own password. Other account actions
+    // remain restricted to an active administrator.
+    if (action === "change_own_password") {
+      const newPassword = typeof body?.password === "string" ? body.password : "";
+      if (newPassword.length < 8 || newPassword.length > 1024) {
+        return reply(400, { error: "Password must be at least 8 characters." });
+      }
+      const { error: pwError } = await admin.auth.admin.updateUserById(caller.id, {
+        password: `${newPassword}${passwordPepper}`
+      });
+      if (pwError) throw new Error(pwError.message);
+      const { error: flagError } = await admin
+        .from("profiles")
+        .update({ must_change_password: false })
+        .eq("id", caller.id);
+      if (flagError) throw new Error(flagError.message);
+      return reply(200, { success: true });
+    }
+
+    if (caller.role !== "admin") return reply(403, { error: "Administrator access required." });
 
     if (action === "create") {
       return reply(403, { error: "Season 01 accounts are fixed to the official roster. New accounts cannot be created." });
@@ -129,23 +150,6 @@ Deno.serve(async (request: Request) => {
         success: true,
         ...(typeof body?.password === "string" ? {} : { temporary_password: newPassword })
       });
-    }
-
-    if (action === "change_own_password") {
-      const newPassword = typeof body?.password === "string" ? body.password : "";
-      if (newPassword.length < 8 || newPassword.length > 1024) {
-        return reply(400, { error: "Password must be at least 8 characters." });
-      }
-      const { error: pwError } = await admin.auth.admin.updateUserById(caller.id, {
-        password: `${newPassword}${passwordPepper}`
-      });
-      if (pwError) throw new Error(pwError.message);
-      const { error: flagError } = await admin
-        .from("profiles")
-        .update({ must_change_password: false })
-        .eq("id", caller.id);
-      if (flagError) throw new Error(flagError.message);
-      return reply(200, { success: true });
     }
 
     return reply(400, { error: "Unsupported action." });

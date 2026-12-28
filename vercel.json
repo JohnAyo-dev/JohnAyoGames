@@ -8,6 +8,8 @@
     { "source": "/player/dashboard", "destination": "/app.html" },
     { "source": "/admin/dashboard", "destination": "/app.html" },
     { "source": "/dashboard", "destination": "/app.html" },
-    { "source": "/admin", "destination": "/app.html" }
+    { "source": "/admin", "destination": "/app.html" },
+    { "source": "/trivia", "destination": "/app.html" },
+    { "source": "/trivia/", "destination": "/app.html" }
   ]
 }

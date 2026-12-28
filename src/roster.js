@@ -1,5 +1,4 @@
 export const ROSTER = [
-  { number: "00", player_id: "ADM-0000", name: "admin", username: "admin", role: "admin" },
   { number: "01", player_id: "JAG-0001", name: "JohnAyo", username: "JohnAyo", role: "player" },
   { number: "02", player_id: "JAG-0002", name: "Calistus", username: "cali.01", role: "player" },
   { number: "03", player_id: "JAG-0003", name: "Dubzi", username: "Dubzi_Flames", role: "player" },

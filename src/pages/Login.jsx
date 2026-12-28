@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Eye, EyeOff, Globe2, LockKeyhole, ShieldCheck, Trophy } from "lucide-react";
 import { useAuth } from "../contexts/AuthContext.jsx";
 import { ROSTER } from "../roster.js";
+import { AuthPageSkeleton } from "../components/common/LoadingSkeletons.jsx";
 
 export default function Login() {
   const {
@@ -15,6 +16,9 @@ export default function Login() {
     signOut
   } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state?.from && location.state.from !== "/login" ? location.state.from : null;
+  const destination = (role) => from || (role === "admin" ? "/admin/dashboard" : "/player/dashboard");
 
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -30,9 +34,9 @@ export default function Login() {
 
   useEffect(() => {
     if (!loading && isAuthenticated && !mustChangePassword) {
-      navigate(profile?.role === "admin" ? "/admin/dashboard" : "/player/dashboard", { replace: true });
+      navigate(destination(profile?.role), { replace: true });
     }
-  }, [loading, isAuthenticated, mustChangePassword, profile?.role, navigate]);
+  }, [loading, isAuthenticated, mustChangePassword, profile?.role, navigate, from]);
 
   async function submit(e) {
     e.preventDefault();
@@ -55,7 +59,7 @@ export default function Login() {
       setSuccess("Access verified. Opening your arena...");
       setPassword("");
       if (nextProfile?.must_change_password) return;
-      navigate(nextProfile?.role === "admin" ? "/admin/dashboard" : "/player/dashboard", { replace: true });
+      navigate(destination(nextProfile?.role), { replace: true });
     } catch (err) {
       setError(err.message || "We couldn't verify those details. Check your name, username and password, then try again.");
     } finally {
@@ -76,7 +80,7 @@ export default function Login() {
       setSuccess("Password updated. Opening your arena...");
       setNewPassword("");
       setConfirmPassword("");
-      navigate(profile?.role === "admin" ? "/admin/dashboard" : "/player/dashboard", { replace: true });
+      navigate(destination(profile?.role), { replace: true });
     } catch (err) {
       setError(err.message || "Could not update your password. Please try again.");
     } finally {
@@ -85,7 +89,7 @@ export default function Login() {
   }
 
   if (loading) {
-    return <main className="auth-loading"><span>LOADING SESSION...</span></main>;
+    return <AuthPageSkeleton />;
   }
 
   if (isAuthenticated && mustChangePassword) {
@@ -146,7 +150,7 @@ export default function Login() {
   }
 
   if (isAuthenticated) {
-    return <Navigate to={profile?.role === "admin" ? "/admin/dashboard" : "/player/dashboard"} replace />;
+    return <Navigate to={destination(profile?.role)} replace />;
   }
 
   return <div className="auth-page">
@@ -165,7 +169,7 @@ export default function Login() {
         <div className="roster-panel">
           <div className="roster-panel-head"><span>SEASON 01 ROSTER</span><span>NO. / ID / NAME / USERNAME</span></div>
           <div className="roster-grid">
-            {ROSTER.map((entry) => (
+            {ROSTER.filter((entry) => entry.role !== "admin").map((entry) => (
               <button
                 type="button"
                 className="roster-row"

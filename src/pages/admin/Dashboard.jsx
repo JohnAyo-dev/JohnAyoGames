@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase.js";
 import { useAuth } from "../../contexts/AuthContext.jsx";
 import { rosterFor } from "../../roster.js";
+import { AdminTableSkeleton } from "../../components/common/LoadingSkeletons.jsx";
 
 const PLAYER_FIELDS = "id,player_id,full_name,display_name,username,role,status,must_change_password,created_at";
 
@@ -107,28 +108,28 @@ export default function AdminDashboard() {
       <section className="admin-section">
         <h2>Accounts ({players.length})</h2>
         <div className="table-wrap">
-          <table className="admin-table">
-            <thead><tr><th>NO.</th><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
-            <tbody>
-              {players.map(p => (
-                <tr key={p.id}>
-                  <td>{rosterFor(p)?.number || "-"}</td>
-                  <td>{p.player_id || "-"}</td>
-                  <td>{p.full_name || p.display_name}</td>
-                  <td>@{p.username}</td>
-                  <td>{p.role}</td>
-                  <td>{p.status}</td>
-                  <td>
-                    {p.role !== "admin" && <div style={{ display: "flex", gap: 6 }}>
-                      <button className="link-btn" disabled={busy} onClick={() => setStatus(p, p.status === "active" ? "suspended" : "active")}>{p.status === "active" ? "Suspend" : "Activate"}</button>
-                      <button className="link-btn" disabled={busy} onClick={() => resetPassword(p)}>Reset password</button>
-                    </div>}
-                  </td>
-                </tr>
-              ))}
-              {players.length === 0 && <tr><td colSpan="7" className="muted">No accounts yet.</td></tr>}
-            </tbody>
-          </table>
+          {loading ? <AdminTableSkeleton /> : <table className="admin-table">
+              <thead><tr><th>NO.</th><th>ID</th><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+              <tbody>
+                {players.map(p => (
+                  <tr key={p.id}>
+                    <td>{rosterFor(p)?.number || "-"}</td>
+                    <td>{p.player_id || "-"}</td>
+                    <td>{p.full_name || p.display_name}</td>
+                    <td>@{p.username}</td>
+                    <td>{p.role}</td>
+                    <td>{p.status}</td>
+                    <td>
+                      {p.role !== "admin" && <div style={{ display: "flex", gap: 6 }}>
+                        <button className="link-btn" disabled={busy} onClick={() => setStatus(p, p.status === "active" ? "suspended" : "active")}>{p.status === "active" ? "Suspend" : "Activate"}</button>
+                        <button className="link-btn" disabled={busy} onClick={() => resetPassword(p)}>Reset password</button>
+                      </div>}
+                    </td>
+                  </tr>
+                ))}
+                {players.length === 0 && <tr><td colSpan="7" className="muted">No accounts yet.</td></tr>}
+              </tbody>
+            </table>}
         </div>
       </section>
     </div>

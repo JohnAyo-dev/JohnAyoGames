@@ -11,7 +11,7 @@ const htmlInputs = Object.fromEntries(
     .map(file => [file.replace(/\.html$/, ''), resolve(rootDir, file)])
 )
 
-const spaRoutes = /^\/(login|player\/dashboard|admin\/dashboard|dashboard|admin|leaderboard|register)(\/|$)/;
+const spaRoutes = /^\/(login|player\/dashboard|admin\/dashboard|dashboard|admin|leaderboard|register|trivia)(\/|$)/;
 
 function rewriteSpaRoutes(server) {
   server.middlewares.use((req, _res, next) => {
