@@ -1,4 +1,4 @@
-﻿import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://johnayogames.vercel.app",
@@ -12,11 +12,21 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:4178"
 ]);
 
+const projectVercelOrigin = /^https:\/\/johnayogames(-[a-z0-9-]+)?-johnayookeyode-9425s-projects\.vercel\.app$/i;
+const localOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+
+function isAllowedOrigin(origin: string | null): origin is string {
+  return Boolean(
+    origin && (allowedOrigins.has(origin) || projectVercelOrigin.test(origin) || localOrigin.test(origin))
+  );
+}
+
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
+  const originAllowed = isAllowedOrigin(origin);
   const responseHeaders = {
-    "Access-Control-Allow-Origin": (origin && (allowedOrigins.has(origin) || /^https:\/\/([a-z0-9-]+\.)?vercel\.app$/i.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))) ? origin : "https://johnayogames.vercel.app",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-provisioning-secret",
+    "Access-Control-Allow-Origin": originAllowed ? origin : "https://johnayogames.vercel.app",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Cache-Control": "no-store",
     "Vary": "Origin"
@@ -30,7 +40,6 @@ Deno.serve(async (request: Request) => {
     error: "We couldn't verify those details. Check your name, username and password, then try again."
   });
 
-  const originAllowed = origin && (allowedOrigins.has(origin) || /^https:\/\/([a-z0-9-]+\.)?vercel\.app$/i.test(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin));
   if (origin && !originAllowed) return reply(403, { error: "Origin not allowed." });
   if (request.method === "OPTIONS") return new Response("ok", { headers: responseHeaders });
   if (request.method !== "POST") return reply(405, { error: "Method not allowed." });

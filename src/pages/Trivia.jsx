@@ -64,6 +64,21 @@ function TriviaShell({ children, onSignOut, profile }) {
   </div>;
 }
 
+function normalizeSavedAnswers(raw, count = 20) {
+  const next = Array(count).fill(null);
+  if (!Array.isArray(raw)) return next;
+  for (let i = 0; i < count; i++) {
+    const val = raw[i];
+    if (Number.isInteger(val) && val >= 0 && val <= 3) next[i] = val;
+  }
+  return next;
+}
+
+function firstUnansweredIndex(ans) {
+  const idx = ans.findIndex(a => a === null);
+  return idx === -1 ? Math.max(0, ans.length - 1) : idx;
+}
+
 export default function Trivia() {
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
@@ -77,9 +92,20 @@ export default function Trivia() {
   const [remaining, setRemaining] = useState(900);
   const [locked, setLocked] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingAnswer, setSavingAnswer] = useState(false);
   const [answerError, setAnswerError] = useState("");
   const [result, setResult] = useState(null);
+  const answersRef = useRef(Array(20).fill(null));
   const finishedRef = useRef(false);
+
+  function applyAttemptState(data) {
+    const nextQuestions = data?.questions || [];
+    const restored = normalizeSavedAnswers(data?.answers, nextQuestions.length || 20);
+    setQuestions(nextQuestions);
+    answersRef.current = restored;
+    setAnswers(restored);
+    setIndex(firstUnansweredIndex(restored));
+  }
 
   useEffect(() => {
     let active = true;
@@ -92,11 +118,13 @@ export default function Trivia() {
       if (!active) return;
       if (rpcError) { setError(rpcError.message); setPhase("error"); return; }
       setEligibility(data);
-      setQuestions(data?.questions || []);
       if (data?.status === "completed") {
         setResult(data);
         setPhase("results");
       } else {
+        if (data?.status === "in_progress") {
+          applyAttemptState(data);
+        }
         setPhase("intro");
       }
     }
@@ -112,6 +140,7 @@ export default function Trivia() {
   async function startQuiz() {
     if (locked) return;
     setError("");
+    setAnswerError("");
     setSaving(true);
     const { data, error: rpcError } = await supabase.rpc("start_trivia_attempt");
     setSaving(false);
@@ -121,10 +150,27 @@ export default function Trivia() {
       setPhase("results");
       return;
     }
-    setQuestions(data?.questions || eligibility?.questions || []);
+    applyAttemptState(data);
     setExpiresAt(data?.expires_at);
     setRemaining(data?.remaining_seconds ?? 900);
+    finishedRef.current = false;
+    setLocked(false);
     setPhase("playing");
+  }
+
+  async function finishQuiz() {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setLocked(true);
+    setPhase("results");
+    setResult(null);
+    const payload = answersRef.current.map(a => a === null ? -1 : a);
+    const { data, error: rpcError } = await supabase.rpc("submit_trivia_score", { p_answers: payload });
+    if (rpcError) {
+      setError("Score not saved: " + rpcError.message);
+      return;
+    }
+    setResult(data);
   }
 
   useEffect(() => {
@@ -139,32 +185,30 @@ export default function Trivia() {
     return () => clearInterval(timer);
   }, [phase, expiresAt]);
 
-  async function finishQuiz() {
-    if (finishedRef.current) return;
-    finishedRef.current = true;
-    setLocked(true);
-    setPhase("results");
-    setResult(null);
-    const payload = answers.map(a => a === null ? -1 : a);
-    const { data, error: rpcError } = await supabase.rpc("submit_trivia_score", { p_answers: payload });
-    if (rpcError) {
-      setError("Score not saved: " + rpcError.message);
-      return;
-    }
-    setResult(data);
-  }
-
   async function choose(idx) {
-    if (locked || answers[index] !== null) return;
-    const next = [...answers];
-    next[index] = idx;
-    setAnswers(next);
+    if (locked || savingAnswer || answersRef.current[index] !== null) return;
     setAnswerError("");
-    const { error: rpcError } = await supabase.rpc("save_trivia_answer", {
+    setSavingAnswer(true);
+    const { data, error: rpcError } = await supabase.rpc("save_trivia_answer", {
       p_index: index + 1,
       p_answer: idx
     });
-    if (rpcError) setAnswerError("Your answer could not be saved. Check your connection before continuing.");
+    setSavingAnswer(false);
+    if (rpcError) {
+      setAnswerError(rpcError.message || "Your answer could not be saved. Check your connection and try again.");
+      return;
+    }
+    if (data?.status === "completed") {
+      finishedRef.current = true;
+      setLocked(true);
+      setResult(data);
+      setPhase("results");
+      return;
+    }
+    const next = [...answersRef.current];
+    next[index] = Number.isInteger(data?.answer) ? data.answer : idx;
+    answersRef.current = next;
+    setAnswers(next);
   }
 
   const renderIntro = () => {
@@ -212,21 +256,21 @@ export default function Trivia() {
             key={idx}
             className={"quiz-option" + (answers[index] === idx ? " chosen" : "")}
             onClick={() => choose(idx)}
-            disabled={answered || locked}
+            disabled={answered || savingAnswer || locked}
           >
             <span className="opt-key">{LETTERS[idx]}</span><span>{opt}</span>
           </button>
         ))}
       </div>
       <div className="quiz-feedback" id="quiz-feedback">
-        {answerError || (answered ? "Answer saved. Confirm to move on." : "")}
+        {answerError || (savingAnswer ? "Saving your answer..." : answered ? "Answer saved. Confirm to move on." : "")}
       </div>
       <div className="quiz-nav">
         <button
           type="button"
           className="button button-red"
           id="next-btn"
-          disabled={!answered || locked}
+          disabled={!answered || savingAnswer || locked}
           onClick={() => {
             if (index === questions.length - 1) finishQuiz();
             else { setIndex(index + 1); setAnswerError(""); }
