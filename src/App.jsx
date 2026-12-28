@@ -1,7 +1,7 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import {
-  ArrowRight, CalendarDays, ChevronRight, Gamepad2,
+  ArrowRight, Bell, CalendarDays, ChevronRight, Gamepad2,
   Globe2, LockKeyhole, ShieldCheck, Trophy
 } from "lucide-react";
 import { isSupabaseConfigured, supabase } from "./supabase";
@@ -26,7 +26,7 @@ function Shell({ children }) {
   return <div className="app-shell">
     <header className="topbar">
       <Link to="/" className="brand"><span className="brand-mark">JG</span><span>JOHNAYO <b>GAMES</b></span></Link>
-      <nav aria-label="Main navigation"><a href="/#format">FORMAT</a><a href="/#games">GAMES</a><a href="/about.html">ABOUT</a><Link to="/leaderboard" className="nav-login">LEADERBOARD</Link><Link to="/login" className="nav-cta">LOGIN <ArrowRight size={14}/></Link></nav>
+      <nav aria-label="Main navigation"><a href="/#format">FORMAT</a><a href="/#games">GAMES</a><a href="/about.html">ABOUT</a><Link to="/announcements" className="nav-login">UPDATES</Link><Link to="/leaderboard" className="nav-login">LEADERBOARD</Link><Link to="/login" className="nav-cta">LOGIN <ArrowRight size={14}/></Link></nav>
     </header>
     {children}
     <footer><span>JOHNAYO GAMES <b>SEASON 01</b></span><span>DIFFERENT LOCATIONS. ONE LEADERBOARD.</span></footer>
@@ -157,6 +157,45 @@ function Leaderboard() {
   </main></Shell>;
 }
 
+function Announcements() {
+  const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      if (!supabase || !isSupabaseConfigured) {
+        if (active) { setError("Announcements are not connected right now."); setLoading(false); }
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("announcements")
+        .select("id,title,body,created_at")
+        .eq("published", true)
+        .order("created_at", { ascending: false });
+      if (!active) return;
+      if (queryError) setError("Tournament updates could not be loaded. Please try again shortly.");
+      else setItems(data || []);
+      setLoading(false);
+    }
+    load().catch(() => {
+      if (!active) return;
+      setError("Tournament updates could not be loaded. Check your connection and try again.");
+      setLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
+
+  return <Shell><main className="announcements-page">
+    <div className="section-kicker">SEASON 01 / OFFICIAL BROADCAST</div>
+    <h1>THE<br/><em>ANNOUNCEMENTS.</em></h1>
+    <p className="announcements-intro">Competition updates from the JohnAyo Games organisers.</p>
+    {error && <div className="alert error" role="alert">{error}</div>}
+    {loading ? <div className="announcements-loading" role="status" aria-label="Loading announcements"><i/><i/><i/></div> : !error && items.length === 0 ? <div className="leaderboard-empty"><Bell size={28}/><h2>NO UPDATES YET.</h2><p>Official tournament announcements will appear here.</p></div> : <div className="announcements-list">{items.map((item, index) => <article className="announcement-item" key={item.id}><span className="announcement-number">{String(index + 1).padStart(2, "0")}</span><div><time>{new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(new Date(item.created_at))}</time><h2>{item.title}</h2><p>{item.body}</p></div></article>)}</div>}
+  </main></Shell>;
+}
+
 function NotFound() { return <Shell><main className="login-page"><h1>404<br/><em>OUT OF BOUNDS.</em></h1><Link className="button button-red" to="/">RETURN HOME</Link></main></Shell>; }
 
 export default function App() {
@@ -165,6 +204,7 @@ export default function App() {
     <Route path="/register" element={<Navigate to="/login" replace/>}/>
     <Route path="/login" element={<Login/>}/>
     <Route path="/leaderboard" element={<Leaderboard/>}/>
+    <Route path="/announcements" element={<Announcements/>}/>
     <Route path="/player/dashboard" element={<ProtectedRoute role="player"><PlayerDashboard/></ProtectedRoute>}/>
     <Route path="/trivia" element={<ProtectedRoute role="player"><Trivia/></ProtectedRoute>}/>
     <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard/></ProtectedRoute>}/>

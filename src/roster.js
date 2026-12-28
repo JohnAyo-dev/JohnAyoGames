@@ -13,7 +13,8 @@ export const ROSTER = [
   { number: "12", player_id: "JAG-0012", name: "Demola", username: "hmil.tn", role: "player" },
   { number: "13", player_id: "JAG-0013", name: "Eyitayo", username: "EyiTayooo", role: "player" },
   { number: "14", player_id: "JAG-0014", name: "Victor", username: "Unchained_jojo", role: "player" },
-  { number: "15", player_id: "JAG-0015", name: "Feyisope", username: "Fey_Fey", role: "player"}
+  { number: "15", player_id: "JAG-0015", name: "Feyisope", username: "Fey_Fey", role: "player" },
+  { number: "16", player_id: "JAG-0016", name: "Shalom", username: "Sao", role: "player" }
 ];
 
 export function rosterFor(profile) {

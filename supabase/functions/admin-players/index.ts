@@ -103,7 +103,88 @@ Deno.serve(async (request: Request) => {
     if (caller.role !== "admin") return reply(403, { error: "Administrator access required." });
 
     if (action === "create") {
-      return reply(403, { error: "Season 01 accounts are fixed to the official roster. New accounts cannot be created." });
+      const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
+      const username = typeof body?.username === "string" ? body.username.trim() : "";
+      const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+      if (fullName.length < 1 || fullName.length > 60) {
+        return reply(400, { error: "Name must be between 1 and 60 characters." });
+      }
+      if (!/^[A-Za-z0-9_.?¿]{2,30}$/u.test(username)) {
+        return reply(400, { error: "Username must be 2–30 letters, numbers, dots, underscores or question marks." });
+      }
+      if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return reply(400, { error: "Enter a valid email address for the secure invitation." });
+      }
+
+      const { count, error: countError } = await admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "player");
+      if (countError) throw new Error(countError.message);
+      if ((count || 0) >= 24) return reply(409, { error: "The Season 01 roster is full (24 players)." });
+
+      const redirectOrigin = originAllowed && origin ? origin : "https://johnayogames.vercel.app";
+      const { data: inviteData, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { full_name: fullName, username },
+        redirectTo: `${redirectOrigin}/login`
+      });
+      const invitedUser = inviteData?.user;
+      if (inviteError || !invitedUser?.id) {
+        if (/already|registered|unique/i.test(inviteError?.message || "")) {
+          return reply(409, { error: "That email address is already connected to an account." });
+        }
+        throw new Error(inviteError?.message || "Could not send the secure invitation.");
+      }
+
+      const { data: newProfile, error: profileError } = await admin
+        .from("profiles")
+        .insert({
+          id: invitedUser.id,
+          full_name: fullName,
+          display_name: fullName,
+          username,
+          role: "player",
+          status: "pending"
+        })
+        .select("id,player_id,full_name,username,status")
+        .single();
+      if (profileError || !newProfile) {
+        await admin.auth.admin.deleteUser(invitedUser.id);
+        if (profileError?.code === "23505") {
+          return reply(409, { error: "That username or email is already in use." });
+        }
+        throw new Error(profileError?.message || "The player profile could not be created.");
+      }
+      return reply(200, { success: true, player: newProfile, invitation_sent: true });
+    }
+
+    if (action === "update_profile") {
+      const targetId = typeof body?.player_id === "string" ? body.player_id : "";
+      const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
+      const username = typeof body?.username === "string" ? body.username.trim() : "";
+      if (!targetId) return reply(400, { error: "Provide a player." });
+      if (fullName.length < 1 || fullName.length > 60) {
+        return reply(400, { error: "Name must be between 1 and 60 characters." });
+      }
+      if (!/^[A-Za-z0-9_.?¿]{2,30}$/u.test(username)) {
+        return reply(400, { error: "Username must be 2–30 letters, numbers, dots, underscores or question marks." });
+      }
+
+      const { data: target, error: findError } = await admin
+        .from("profiles")
+        .select("id,role")
+        .eq("id", targetId)
+        .maybeSingle();
+      if (findError || !target) return reply(404, { error: "Player not found." });
+      if (target.role !== "player") return reply(403, { error: "Only player profiles can be edited here." });
+
+      const { error: updateError } = await admin
+        .from("profiles")
+        .update({ full_name: fullName, display_name: fullName, username })
+        .eq("id", targetId);
+      if (updateError?.code === "23505") return reply(409, { error: "That username is already in use." });
+      if (updateError) throw new Error(updateError.message);
+      return reply(200, { success: true });
     }
 
     if (action === "set_status") {
