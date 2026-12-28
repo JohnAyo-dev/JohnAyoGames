@@ -1,0 +1,13 @@
+project_id = "johnayo-games"
+
+[functions.register-player]
+verify_jwt = false
+
+[functions.login-player]
+verify_jwt = false
+
+[functions.provision-admin]
+verify_jwt = false
+
+[functions.admin-players]
+verify_jwt = true

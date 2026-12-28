@@ -1,10 +1,15 @@
-﻿import { useEffect, useMemo, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, ArrowRight, Award, CalendarDays, ChevronRight, Gamepad2,
-  Globe2, LockKeyhole, ShieldCheck, Trophy, Users
+  ArrowLeft, ArrowRight, CalendarDays, ChevronRight, Gamepad2,
+  Globe2, LockKeyhole, ShieldCheck, Trophy
 } from "lucide-react";
 import { isSupabaseConfigured, supabase, supabaseAnonKey, supabaseUrl } from "./supabase";
+import { AuthProvider } from "./contexts/AuthContext.jsx";
+import ProtectedRoute from "./routes/ProtectedRoute.jsx";
+import Login from "./pages/Login.jsx";
+import PlayerDashboard from "./pages/player/Dashboard.jsx";
+import AdminDashboard from "./pages/admin/Dashboard.jsx";
 
 const games = [
   { n: "01", title: "Trivia", desc: "Knowledge, logic and quick thinking.", type: "INDIVIDUAL" },
@@ -48,7 +53,7 @@ function Shell({ children }) {
   return <div className="app-shell">
     <header className="topbar">
       <Link to="/" className="brand"><span className="brand-mark">JG</span><span>JOHNAYO <b>GAMES</b></span></Link>
-      <nav><a href="/#format">FORMAT</a><a href="/#games">GAMES</a><Link to="/register" className="nav-cta">REQUEST ACCESS <ArrowRight size={14}/></Link></nav>
+      <nav aria-label="Main navigation"><a href="/#format">FORMAT</a><a href="/#games">GAMES</a><a href="/about.html">ABOUT</a><Link to="/leaderboard" className="nav-login">LEADERBOARD</Link><Link to="/login" className="nav-cta">LOGIN <ArrowRight size={14}/></Link></nav>
     </header>
     {children}
     <footer><span>JOHNAYO GAMES <b>SEASON 01</b></span><span>DIFFERENT LOCATIONS. ONE LEADERBOARD.</span></footer>
@@ -60,6 +65,10 @@ function Home() {
     <main>
       <section className="hero">
         <div className="hero-noise"></div>
+        <div className="hero-visual" aria-hidden="true">
+          <img src="/JAGS1.png" alt="" fetchPriority="high" />
+          <span>SEASON 01 · OFFICIAL ART</span>
+        </div>
         <div className="hero-copy">
           <div className="eyebrow"><span className="live-dot"></span> SEASON 01 — REGISTRATION BY INVITATION</div>
           <h1>PLAY<br/><em>TO WIN.</em></h1>
@@ -68,6 +77,7 @@ function Home() {
           <div className="hero-actions">
             <Link className="button button-red" to="/register">REGISTER AS A PLAYER <ArrowRight size={17}/></Link>
             <a className="button button-ghost" href="#games">EXPLORE THE GAMES</a>
+            <Link className="button button-ghost" to="/leaderboard">VIEW LEADERBOARD <Trophy size={16}/></Link>
           </div>
           <div className="hero-meta"><span><CalendarDays size={15}/> DEC 28, 2026 - JAN 03, 2027</span><span><Globe2 size={15}/> ONLINE — ASYNCHRONOUS</span></div>
         </div>
@@ -93,6 +103,11 @@ function Home() {
           <article><span>02</span><Gamepad2/><h3>PLAY ON YOUR TIME</h3><p>Complete eligible challenges within their published deadlines.</p></article>
           <article><span>03</span><Trophy/><h3>CLIMB THE TABLE</h3><p>Earn verified points and follow your position on the leaderboard.</p></article>
         </div>
+      </section>
+
+      <section className="about-strip" id="about">
+        <div className="section-kicker">ABOUT THE CHAMPIONSHIP / 002</div>
+        <div><h2>DIFFERENT LOCATIONS.<br/><em>ONE LEADERBOARD.</em></h2><p>JohnAyo Games brings players together for a week of asynchronous competition. Take on the published challenges, submit your work before each deadline, and earn verified points toward the Season 01 title.</p></div>
       </section>
 
       <section className="section games-section" id="games">
@@ -479,221 +494,76 @@ function Register() {
     </form>
   </main></Shell>;
 }
-function Login() {
-  const [email,setEmail] = useState("");
-  const [password,setPassword] = useState("");
+function Leaderboard() {
+  const [rows,setRows] = useState([]);
+  const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
-  const [busy,setBusy] = useState(false);
-  const navigate = useNavigate();
 
-  async function submit(e) {
-    e.preventDefault(); setBusy(true); setError("");
-    if (!isSupabaseConfigured) { setError("Supabase is not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY."); setBusy(false); return; }
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setError(error.message);
-    else navigate("/dashboard");
-    setBusy(false);
+  async function loadStandings() {
+    if (!supabase || !isSupabaseConfigured) {
+      setError("The leaderboard is not connected yet. Configure Supabase and try again.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    try {
+      const { data, error: queryError } = await supabase
+        .from("leaderboard")
+        .select("rank,username,total_points,games_scored,first_place_finishes")
+        .order("rank", { ascending: true })
+        .order("username", { ascending: true });
+      if (queryError) throw queryError;
+      setRows(data || []);
+    } catch {
+      setError("Standings couldn't be loaded. Please try again in a moment.");
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
   }
-  return <Shell><main className="login-page"><div className="section-kicker">PLAYER ACCESS / 004</div><h1>WELCOME<br/><em>BACK.</em></h1><form className="login-form" onSubmit={submit}>
-    <label>EMAIL ADDRESS<input type="email" required value={email} onChange={e=>setEmail(e.target.value)}/></label>
-    <label>PASSWORD<input type="password" required value={password} onChange={e=>setPassword(e.target.value)}/></label>
-    {error && <div className="alert error">{error}</div>}
-    <button className="button button-red" disabled={busy}>{busy?"SIGNING IN...":"SIGN IN"} <ArrowRight size={17}/></button>
-    <p className="login-hint">New player? <Link to="/register">Register with an invitation code</Link></p>
-  </form></main></Shell>;
-}
 
-function useCurrentProfile() {
-  const [state, setState] = useState({ loading: true, user: null, profile: null, error: "" });
-  useEffect(() => {
-    if (!supabase) { setState({ loading: false, user: null, profile: null, error: "Supabase not configured." }); return; }
-    (async () => {
-      const { data } = await supabase.auth.getUser();
-      if (!data.user) { setState({ loading: false, user: null, profile: null, error: "" }); return; }
-      const { data: p, error } = await supabase.from("profiles")
-        .select("display_name,username,avatar_path,role,is_active,full_name")
-        .eq("id", data.user.id).single();
-      setState({ loading: false, user: data.user, profile: p || null, error: error?.message || "" });
-    })();
-  }, []);
-  return state;
-}
+  useEffect(() => { loadStandings(); }, []);
 
-function Dashboard() {
-  const { loading, user, profile } = useCurrentProfile();
-  const navigate = useNavigate();
+  const rankedRows = rows.map(row => ({
+    ...row,
+    points: Number(row.total_points || 0),
+    rank: Number(row.rank || 0)
+  }));
+  const hasScores = rankedRows.some(row => Number(row.games_scored || 0) > 0);
 
-  async function signOut() { await supabase.auth.signOut(); navigate("/"); }
-  if (loading) return <Shell><main className="login-page"><p>LOADING PLAYER PROFILE...</p></main></Shell>;
-  if (!user) return <Navigate to="/login" replace />;
-  return <Shell><main className="dashboard-page">
-    <div className="section-kicker">PLAYER DASHBOARD / 005</div>
-    <h1>YOUR ARENA.</h1>
-    <div className="dashboard-card">
-      <div>
-        <span className="section-kicker">PLAYER IDENTITY</span>
-        <h2>{profile?.display_name || profile?.full_name || "Player"}</h2>
-        <p>@{profile?.username || user?.email}</p>
-      </div>
-      <div style={{display:"flex",gap:10,alignItems:"center"}}>
-        {profile?.role === "admin" && <Link className="button button-ghost" to="/admin">ADMIN</Link>}
-        <span className="player-tag">SEASON 01</span>
-      </div>
+  return <Shell><main className="leaderboard-page">
+    <div className="leaderboard-heading">
+      <div><div className="section-kicker">SEASON 01 / OFFICIAL STANDINGS</div><h1>THE<br/><em>LEADERBOARD.</em></h1><p>Verified results. One championship table.</p></div>
+      <button className="button button-ghost" type="button" onClick={loadStandings} disabled={loading}>{loading ? "UPDATING..." : "REFRESH STANDINGS"}</button>
     </div>
-    <div className="dashboard-grid">
-      <article><Trophy/><strong>-</strong><span>TOURNAMENT POINTS</span></article>
-      <article><Award/><strong>-</strong><span>CURRENT RANK</span></article>
-      <article><Gamepad2/><strong>0</strong><span>CHALLENGES PLAYED</span></article>
-    </div>
-    <div className="empty-state"><LockKeyhole/><h3>THE FIRST CHALLENGE IS ALMOST HERE.</h3><p>Your active games and submissions will appear here when the tournament administrator publishes them.</p></div>
-    <button className="button button-ghost" onClick={signOut}>SIGN OUT</button>
-  </main></Shell>;
-}
-
-function Admin() {
-  const { loading, user, profile } = useCurrentProfile();
-  const navigate = useNavigate();
-  const [players, setPlayers] = useState([]);
-  const [gamesList, setGamesList] = useState([]);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [err, setErr] = useState("");
-  const [scoreForm, setScoreForm] = useState({ player_id: "", game_id: "", points: "", placement: "", notes: "" });
-  const [newGame, setNewGame] = useState({ slug: "", title: "", category: "Trivia", day_number: 1, max_points: 100, status: "draft" });
-
-  async function loadAll() {
-    setBusy(true); setErr(""); setMsg("");
-    const [pRes, gRes] = await Promise.all([
-      supabase.from("profiles").select("id,full_name,display_name,username,whatsapp_number,country,age_range,primary_device,is_active,role,created_at").order("created_at", { ascending: true }),
-      supabase.from("games").select("id,slug,title,category,day_number,status,max_points").order("day_number", { ascending: true }).order("title")
-    ]);
-    if (pRes.error) setErr(pRes.error.message); else setPlayers(pRes.data || []);
-    if (gRes.error) setErr(prev => prev || gRes.error.message); else setGamesList(gRes.data || []);
-    setBusy(false);
-  }
-
-  useEffect(() => { if (profile?.role === "admin") loadAll(); }, [profile?.role]);
-
-  async function toggleActive(player) {
-    setErr(""); setMsg("");
-    const { error } = await supabase.from("profiles").update({ is_active: !player.is_active }).eq("id", player.id);
-      if (error) setErr(error.message); else { setMsg(`Updated ${player.username}.`); loadAll(); }
-  }
-
-  async function createGame(e) {
-    e.preventDefault(); setErr(""); setMsg("");
-    const payload = {
-      slug: newGame.slug.trim().toLowerCase(),
-      title: newGame.title.trim(),
-      category: newGame.category,
-      day_number: Number(newGame.day_number),
-      max_points: Number(newGame.max_points),
-      status: newGame.status
-    };
-    const { error } = await supabase.from("games").insert(payload);
-    if (error) setErr(error.message); else { setMsg("Game created."); setNewGame({ slug:"", title:"", category:"Trivia", day_number:1, max_points:100, status:"draft" }); loadAll(); }
-  }
-
-  async function submitScore(e) {
-    e.preventDefault(); setErr(""); setMsg("");
-    if (!scoreForm.player_id || !scoreForm.game_id) { setErr("Select a player and a game."); return; }
-    const points = Number(scoreForm.points);
-    if (!Number.isInteger(points) || points < 0 || points > 100) { setErr("Points must be 0-100."); return; }
-    const row = {
-      game_id: scoreForm.game_id,
-      player_id: scoreForm.player_id,
-      points,
-      placement: scoreForm.placement ? Number(scoreForm.placement) : null,
-      notes: scoreForm.notes || null,
-      verified_by: user.id,
-      verified_at: new Date().toISOString()
-    };
-    const { error } = await supabase.from("scores").upsert(row, { onConflict: "game_id,player_id" });
-    if (error) setErr(error.message); else { setMsg("Score saved."); setScoreForm({ player_id:"", game_id:"", points:"", placement:"", notes:"" }); }
-  }
-
-  async function signOut() { await supabase.auth.signOut(); navigate("/"); }
-
-  if (loading) return <Shell><main className="login-page"><p>LOADING...</p></main></Shell>;
-  if (!user) return <Navigate to="/login" replace />;
-  if (profile?.role !== "admin") return <Shell><main className="login-page"><div className="section-kicker">ACCESS DENIED</div><h1>ADMIN<br/><em>ONLY.</em></h1><p style={{color:"#a99e9b"}}>This page is for tournament organisers. Admin roles are assigned manually in the database.</p><Link className="button button-ghost" to="/dashboard">Back to dashboard</Link></main></Shell>;
-
-  return <Shell><main className="admin-page">
-    <div className="section-kicker">ORGANISER / ADMIN</div>
-    <div className="admin-header"><h1>SEASON 01 CONTROL</h1><div style={{display:"flex",gap:10}}><button className="button button-ghost" onClick={loadAll} disabled={busy}>{busy?"REFRESHING...":"REFRESH"}</button><button className="button button-ghost" onClick={signOut}>SIGN OUT</button></div></div>
-    {err && <div className="alert error">{err}</div>}
-    {msg && <div className="alert success">{msg}</div>}
-
-    <section className="admin-section">
-      <h2>Registrations ({players.length})</h2>
-      <div className="table-wrap">
-        <table className="admin-table">
-          <thead><tr><th>Name</th><th>Username</th><th>WhatsApp</th><th>Country</th><th>Age</th><th>Device</th><th>Status</th><th>Action</th></tr></thead>
-          <tbody>
-            {players.map(p => (
-              <tr key={p.id}>
-                <td>{p.full_name || p.display_name}</td>
-                <td>@{p.username}</td>
-                <td>{p.whatsapp_number || "-"}</td>
-                <td>{p.country || "-"}</td>
-                <td>{p.age_range || "-"}</td>
-                <td>{p.primary_device || "-"}</td>
-                <td>{p.role === "admin" ? "admin" : (p.is_active ? "active" : "inactive")}</td>
-                <td>{p.role !== "admin" && <button className="link-btn" onClick={()=>toggleActive(p)}>{p.is_active ? "Deactivate" : "Activate"}</button>}</td>
-              </tr>
-            ))}
-            {players.length === 0 && <tr><td colSpan="8" style={{color:"#a99e9b"}}>No registrations yet.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <div className="admin-grid">
-      <section className="admin-section">
-        <h2>Create / register a game</h2>
-        <form className="admin-form" onSubmit={createGame}>
-          <label>Slug<input required value={newGame.slug} onChange={e=>setNewGame(s=>({...s,slug:e.target.value}))} placeholder="e.g. day1-trivia"/></label>
-          <label>Title<input required value={newGame.title} onChange={e=>setNewGame(s=>({...s,title:e.target.value}))} placeholder="Day 1 Trivia"/></label>
-          <label>Category<input value={newGame.category} onChange={e=>setNewGame(s=>({...s,category:e.target.value}))}/></label>
-          <label>Day (1-7)<input type="number" min="1" max="7" value={newGame.day_number} onChange={e=>setNewGame(s=>({...s,day_number:e.target.value}))}/></label>
-          <label>Max points<input type="number" min="1" max="100" value={newGame.max_points} onChange={e=>setNewGame(s=>({...s,max_points:e.target.value}))}/></label>
-          <label>Status<select value={newGame.status} onChange={e=>setNewGame(s=>({...s,status:e.target.value}))}><option value="draft">draft</option><option value="published">published</option><option value="closed">closed</option></select></label>
-          <button className="button button-red" type="submit">SAVE GAME</button>
-        </form>
-        <div className="mini-list">{gamesList.map(g => <div key={g.id} className="mini-list-item"><span>{g.title}</span><span className="muted">Day {g.day_number} · {g.status} · {g.max_points}pts</span></div>)}{gamesList.length===0 && <p className="muted">No games yet.</p>}</div>
-      </section>
-
-      <section className="admin-section">
-        <h2>Enter / update score</h2>
-        <form className="admin-form" onSubmit={submitScore}>
-          <label>Player<select required value={scoreForm.player_id} onChange={e=>setScoreForm(s=>({...s,player_id:e.target.value}))}>
-            <option value="">Select player</option>
-            {players.filter(p=>p.role!=="admin").map(p => <option key={p.id} value={p.id}>@{p.username} ({p.full_name || p.display_name})</option>)}
-          </select></label>
-          <label>Game<select required value={scoreForm.game_id} onChange={e=>setScoreForm(s=>({...s,game_id:e.target.value}))}>
-            <option value="">Select game</option>
-            {gamesList.map(g => <option key={g.id} value={g.id}>{g.title} (Day {g.day_number})</option>)}
-          </select></label>
-          <label>Points (0-100)<input type="number" min="0" max="100" required value={scoreForm.points} onChange={e=>setScoreForm(s=>({...s,points:e.target.value}))}/></label>
-          <label>Placement (optional)<input type="number" min="1" value={scoreForm.placement} onChange={e=>setScoreForm(s=>({...s,placement:e.target.value}))}/></label>
-          <label>Notes (optional)<input value={scoreForm.notes} onChange={e=>setScoreForm(s=>({...s,notes:e.target.value}))}/></label>
-          <button className="button button-red" type="submit">SAVE SCORE</button>
-        </form>
-        <p className="muted" style={{marginTop:12}}>Saving the same player+game updates the existing score (upsert).</p>
-      </section>
-    </div>
+    {error && <div className="alert error" role="alert">{error}</div>}
+    {loading && <div className="leaderboard-empty" aria-live="polite">LOADING OFFICIAL STANDINGS...</div>}
+    {!loading && !error && !hasScores && <div className="leaderboard-empty"><Trophy size={28}/><h2>THE TABLE IS WAITING.</h2><p>Verified scores will appear here when the first results are recorded.</p></div>}
+    {hasScores && <div className="leaderboard-table-wrap"><table className="leaderboard-table">
+      <thead><tr><th scope="col">RANK</th><th scope="col">PLAYER</th><th scope="col">VERIFIED POINTS</th><th scope="col">SCORED ROUNDS</th></tr></thead>
+      <tbody>{rankedRows.map(row => <tr className={row.rank <= 3 ? `leaderboard-top leaderboard-rank-${row.rank}` : ""} key={row.username}>
+        <td><span className="leaderboard-rank">{String(row.rank).padStart(2, "0")}</span></td>
+        <td><strong>@{row.username}</strong>{Number(row.first_place_finishes || 0) > 0 && <span className="leaderboard-note">{row.first_place_finishes} first-place finishes</span>}</td>
+        <td className="leaderboard-points">{row.points}</td>
+        <td>{Number(row.games_scored || 0)}</td>
+      </tr>)}</tbody>
+    </table></div>}
   </main></Shell>;
 }
 
 function NotFound() { return <Shell><main className="login-page"><h1>404<br/><em>OUT OF BOUNDS.</em></h1><Link className="button button-red" to="/">RETURN HOME</Link></main></Shell>; }
 
 export default function App() {
-  return <Routes>
+  return <AuthProvider><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/register" element={<Register/>}/>
     <Route path="/login" element={<Login/>}/>
-    <Route path="/dashboard" element={<Dashboard/>}/>
-    <Route path="/admin" element={<Admin/>}/>
+    <Route path="/leaderboard" element={<Leaderboard/>}/>
+    <Route path="/player/dashboard" element={<ProtectedRoute role="player"><PlayerDashboard/></ProtectedRoute>}/>
+    <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard/></ProtectedRoute>}/>
+    <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace/>}/>
+    <Route path="/admin" element={<Navigate to="/admin/dashboard" replace/>}/>
     <Route path="*" element={<NotFound/>}/>
-  </Routes>;
+  </Routes></AuthProvider>;
 }

@@ -1,0 +1,127 @@
+- generic [ref=e3]:
+  - banner [ref=e4]:
+    - link "JG JOHNAYO GAMES" [ref=e5] [cursor=pointer]:
+      - /url: /
+      - generic [ref=e6]: JG
+      - generic [ref=e7]: JOHNAYO GAMES
+    - navigation [ref=e8]:
+      - link "FORMAT" [ref=e9] [cursor=pointer]:
+        - /url: /#format
+      - link "GAMES" [ref=e10] [cursor=pointer]:
+        - /url: /#games
+      - link "REQUEST ACCESS" [ref=e11] [cursor=pointer]:
+        - /url: /register
+  - main [ref=e14]:
+    - generic [ref=e15]:
+      - generic [ref=e16]:
+        - generic [ref=e17]: SEASON 01 — REGISTRATION BY INVITATION
+        - heading [level=1] [ref=e19]:
+          - text: PLAY
+          - emphasis [ref=e20]: TO WIN.
+        - paragraph [ref=e21]: Seven days. Six game arenas. One ultimate champion.
+        - paragraph [ref=e22]: A week-long competition for friends across different locations and time zones. Play on your schedule. Climb the leaderboard. Earn your place in the final.
+        - generic [ref=e23]:
+          - link "REGISTER AS A PLAYER" [ref=e24] [cursor=pointer]:
+            - /url: /register
+          - link "EXPLORE THE GAMES" [ref=e27] [cursor=pointer]:
+            - /url: "#games"
+        - generic [ref=e28]:
+          - generic [ref=e29]: DEC 28, 2026 - JAN 03, 2027
+          - generic [ref=e32]: ONLINE — ASYNCHRONOUS
+      - generic [ref=e38]:
+        - generic [ref=e39]:
+          - generic [ref=e40]: THE
+          - strong [ref=e41]: "01"
+          - generic [ref=e42]: INAUGURAL SEASON
+        - generic [ref=e43]: THE ARENA IS OPEN
+      - generic [ref=e44]:
+        - generic [ref=e45]: 01 / 07 — THE OPENING ROUND
+        - generic [ref=e46]: SCROLL TO ENTER
+    - generic [ref=e49]:
+      - generic [ref=e50]:
+        - strong [ref=e51]: 16-24
+        - generic [ref=e52]: PLAYER TARGET
+      - generic [ref=e53]:
+        - strong [ref=e54]: "07"
+        - generic [ref=e55]: DAYS OF COMPETITION
+      - generic [ref=e56]:
+        - strong [ref=e57]: "06"
+        - generic [ref=e58]: GAME CATEGORIES
+      - generic [ref=e59]:
+        - strong [ref=e60]: "01"
+        - generic [ref=e61]: SEASON CHAMPION
+    - generic [ref=e62]:
+      - generic [ref=e63]: THE FORMAT / 001
+      - generic [ref=e64]:
+        - heading [level=2] [ref=e65]:
+          - text: YOUR TIME.
+          - emphasis [ref=e66]: YOUR GAME.
+        - paragraph [ref=e67]: No need to be online at the same time. Challenges open for a set window, so players can compete from wherever they are.
+      - generic [ref=e68]:
+        - article [ref=e69]:
+          - generic [ref=e70]: "01"
+          - heading "PRIVATE ENTRY" [level=3] [ref=e75]
+          - paragraph [ref=e76]: Players register with an invitation code. No open public sign-ups.
+        - article [ref=e77]:
+          - generic [ref=e78]: "02"
+          - heading "PLAY ON YOUR TIME" [level=3] [ref=e81]
+          - paragraph [ref=e82]: Complete eligible challenges within their published deadlines.
+        - article [ref=e83]:
+          - generic [ref=e84]: "03"
+          - heading "CLIMB THE TABLE" [level=3] [ref=e91]
+          - paragraph [ref=e92]: Earn verified points and follow your position on the leaderboard.
+    - generic [ref=e93]:
+      - generic [ref=e94]: THE ARENAS / 002
+      - generic [ref=e95]:
+        - heading [level=2] [ref=e96]:
+          - text: SIX WAYS
+          - emphasis [ref=e97]: TO COMPETE.
+        - paragraph [ref=e98]: Different skills. Different formats. One overall individual ranking.
+      - generic [ref=e99]:
+        - article [ref=e100]:
+          - generic [ref=e101]:
+            - generic [ref=e102]: "01"
+            - generic [ref=e103]: INDIVIDUAL
+          - heading "Trivia" [level=3] [ref=e104]
+          - paragraph [ref=e105]: Knowledge, logic and quick thinking.
+        - article [ref=e107]:
+          - generic [ref=e108]:
+            - generic [ref=e109]: "02"
+            - generic [ref=e110]: INDIVIDUAL
+          - heading "Word puzzles" [level=3] [ref=e111]
+          - paragraph [ref=e112]: Decode clues. Find the hidden word.
+        - article [ref=e114]:
+          - generic [ref=e115]:
+            - generic [ref=e116]: "03"
+            - generic [ref=e117]: MIXED
+          - heading "Draw & Guess" [level=3] [ref=e118]
+          - paragraph [ref=e119]: Turn strange prompts into sketches.
+        - article [ref=e121]:
+          - generic [ref=e122]:
+            - generic [ref=e123]: "04"
+            - generic [ref=e124]: GROUP
+          - heading "Impostor" [level=3] [ref=e125]
+          - paragraph [ref=e126]: Read the room. Find the outsider.
+        - article [ref=e128]:
+          - generic [ref=e129]:
+            - generic [ref=e130]: "05"
+            - generic [ref=e131]: INDIVIDUAL
+          - heading "Scavenger Hunt" [level=3] [ref=e132]
+          - paragraph [ref=e133]: Follow clues and uncover the answer.
+        - article [ref=e135]:
+          - generic [ref=e136]:
+            - generic [ref=e137]: "06"
+            - generic [ref=e138]: MIXED
+          - heading "Strategy games" [level=3] [ref=e139]
+          - paragraph [ref=e140]: Plan carefully. Outthink the field.
+    - generic [ref=e142]:
+      - generic [ref=e143]: YOUR PLACE IS WAITING / 003
+      - heading [level=2] [ref=e144]:
+        - text: READY TO
+        - emphasis [ref=e145]: ENTER?
+      - paragraph [ref=e146]: Have your invitation code ready. Registration takes only a few minutes.
+      - link "ENTER THE ARENA" [ref=e147] [cursor=pointer]:
+        - /url: /register
+  - contentinfo [ref=e150]:
+    - generic [ref=e151]: JOHNAYO GAMES SEASON 01
+    - generic [ref=e152]: DIFFERENT LOCATIONS. ONE LEADERBOARD.

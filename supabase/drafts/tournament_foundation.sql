@@ -1,6 +1,6 @@
--- Tournament foundation for JohnAyo Games Season 01.
--- This is additive to the repository's legacy migrations 001-003. It must be
--- reconciled with the linked project's schema before it is applied remotely.
+-- DRAFT ONLY: tournament foundation for JohnAyo Games Season 01.
+-- Reconcile this design with the linked project's schema baseline before
+-- moving it into supabase/migrations and applying it.
 
 create extension if not exists pgcrypto;
 
@@ -184,6 +184,8 @@ alter table public.scores
   add column if not exists reason text;
 
 alter table public.scores drop constraint if exists scores_game_id_player_id_key;
+alter table public.scores drop constraint if exists scores_points_check;
+alter table public.scores add constraint scores_points_nonnegative_check check (points >= 0);
 update public.scores
 set season_id = coalesce(season_id, (select id from public.seasons where slug = 'season-01')),
     awarded_by = coalesce(awarded_by, verified_by),
@@ -266,7 +268,7 @@ as $$
   );
 $$;
 revoke all on function public.is_admin() from public, anon;
-grant execute on function public.is_admin() to anon, authenticated, service_role;
+grant execute on function public.is_admin() to authenticated, service_role;
 
 create or replace function public.start_challenge_attempt(p_challenge_id uuid)
 returns table (attempt_id uuid, started_at timestamptz, expires_at timestamptz, attempt_number integer)
@@ -369,6 +371,7 @@ drop trigger if exists assign_profile_identity on public.profiles;
 create trigger assign_profile_identity
 before insert or update on public.profiles
 for each row execute function public.assign_profile_identity();
+revoke all on function public.assign_profile_identity() from public, anon, authenticated;
 
 create or replace function public.prepare_challenge_submission()
 returns trigger
@@ -417,6 +420,7 @@ drop trigger if exists prepare_challenge_submission on public.submissions;
 create trigger prepare_challenge_submission
 before insert on public.submissions
 for each row execute function public.prepare_challenge_submission();
+revoke all on function public.prepare_challenge_submission() from public, anon, authenticated;
 
 create or replace function public.prepare_score_audit()
 returns trigger
@@ -470,49 +474,45 @@ drop trigger if exists write_score_audit on public.scores;
 create trigger write_score_audit
 after insert or update on public.scores
 for each row execute function public.write_score_audit();
+revoke all on function public.prepare_score_audit() from public, anon, authenticated;
+revoke all on function public.write_score_audit() from public, anon, authenticated;
 
 insert into public.score_audit_logs (score_id, player_id, challenge_id, previous_points, new_points, changed_by, reason, created_at)
 select s.id, s.player_id, s.challenge_id, null, s.points, s.awarded_by, coalesce(nullif(trim(s.reason), ''), 'Existing verified score'), s.created_at
 from public.scores s
 where not exists (select 1 from public.score_audit_logs a where a.score_id = s.id);
 
-create or replace view public.leaderboard as
+-- The legacy view includes display_name (currently populated from full_name).
+-- Revoke its API access and publish a deliberately limited replacement.
+revoke all on public.leaderboard from anon, authenticated;
+
+create or replace view public.season_leaderboard as
 with totals as (
   select
-    p.id,
     season.id as season_id,
     season.slug as season_slug,
     p.player_id,
     p.gamer_tag,
-    p.username,
-    p.display_name,
-    p.avatar_path,
     coalesce(sum(s.points), 0)::integer as total_points,
-    count(s.id)::integer as games_scored,
     count(*) filter (where s.placement = 1)::integer as first_place_finishes,
     count(distinct s.challenge_id)::integer as completed_challenges
   from public.profiles p
   cross join public.seasons season
   left join public.scores s on s.player_id = p.id and s.season_id = season.id
   where p.role = 'player' and p.status = 'active'
-  group by p.id, season.id, season.slug, p.player_id, p.gamer_tag, p.username, p.display_name, p.avatar_path
+  group by season.id, season.slug, p.id, p.player_id, p.gamer_tag
 )
 select
-  id as player_id,
-  username,
-  display_name,
-  avatar_path,
-  total_points,
-  games_scored,
-  first_place_finishes,
   season_id,
   season_slug,
-  player_id as permanent_player_id,
+  player_id,
   gamer_tag,
-  dense_rank() over (partition by season_id order by total_points desc) as current_rank,
+  total_points,
+  first_place_finishes,
+  dense_rank() over (partition by season_id order by total_points desc)::integer as current_rank,
   completed_challenges
 from totals;
-grant select on public.leaderboard to anon, authenticated;
+grant select on public.season_leaderboard to anon, authenticated;
 
 alter table public.seasons enable row level security;
 alter table public.game_categories enable row level security;
@@ -540,7 +540,7 @@ create policy seasons_admin_manage on public.seasons
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
 create policy game_categories_read_active on public.game_categories
-for select to anon, authenticated using (is_active or public.is_admin());
+for select to anon, authenticated using (is_active);
 create policy game_categories_admin_manage on public.game_categories
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
@@ -587,8 +587,8 @@ for update to authenticated using (public.is_admin()) with check (public.is_admi
 drop policy if exists "Players read scores" on public.scores;
 drop policy if exists "Admins insert scores" on public.scores;
 drop policy if exists "Admins update scores" on public.scores;
-create policy scores_read_authenticated on public.scores
-for select to authenticated using (true);
+create policy scores_read_self_or_admin on public.scores
+for select to authenticated using (player_id = auth.uid() or public.is_admin());
 create policy scores_admin_insert on public.scores
 for insert to authenticated with check (public.is_admin());
 create policy scores_admin_update on public.scores
@@ -604,7 +604,7 @@ for all to authenticated using (public.is_admin()) with check (public.is_admin()
 create policy score_audit_read_admin on public.score_audit_logs
 for select to authenticated using (public.is_admin());
 create policy achievements_read_active on public.achievements
-for select to anon, authenticated using (is_active or public.is_admin());
+for select to anon, authenticated using (is_active);
 create policy achievements_admin_manage on public.achievements
 for all to authenticated using (public.is_admin()) with check (public.is_admin());
 create policy player_achievements_read_self_or_admin on public.player_achievements

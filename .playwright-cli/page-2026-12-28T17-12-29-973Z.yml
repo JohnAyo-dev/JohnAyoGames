@@ -1,0 +1,41 @@
+- generic [ref=e3]:
+  - generic [ref=e5]:
+    - generic [ref=e6]: JOHNAYO GAMES / SEASON 01
+    - heading [level=1] [ref=e7]:
+      - text: YOUR GAME
+      - emphasis [ref=e8]: STARTS HERE.
+    - paragraph [ref=e9]: DIFFERENT LOCATIONS. DIFFERENT SCHEDULES. ONE LEADERBOARD.
+    - paragraph [ref=e10]: Seven days. Six game arenas. One ultimate champion. Sign in with the name, username and password registered for your seat in Season 01.
+    - generic [ref=e11]:
+      - generic [ref=e12]: PRIVATE ENTRY
+      - generic [ref=e17]: VERIFIED POINTS
+      - generic [ref=e25]: ONLINE & ASYNCHRONOUS
+    - generic [ref=e32]:
+      - generic [ref=e33]: SEASON
+      - strong [ref=e34]: "01"
+      - generic [ref=e35]: THE INAUGURAL ARENA
+  - generic [ref=e37]:
+    - generic [ref=e38]:
+      - generic [ref=e39]: PLAYER LOGIN / SEASON 01
+      - generic [ref=e40]: SECURE ACCESS
+    - heading "WELCOME TO THE ARENA." [level=2] [ref=e41]
+    - paragraph [ref=e42]: Enter the exact details from your registration.
+    - generic [ref=e43]:
+      - text: NAME
+      - textbox "NAME" [ref=e44]:
+        - /placeholder: Your registered name
+    - generic [ref=e45]:
+      - text: USERNAME
+      - textbox "USERNAME" [ref=e46]:
+        - /placeholder: Your username
+    - generic [ref=e47]:
+      - text: PASSWORD
+      - generic [ref=e48]:
+        - textbox "PASSWORD SHOW" [ref=e49]:
+          - /placeholder: Your password
+        - button "SHOW" [ref=e50] [cursor=pointer]
+    - button "SIGN IN" [ref=e51] [cursor=pointer]
+    - generic [ref=e54]: Protected by Supabase Auth. Account access is verified server-side.
+    - paragraph [ref=e60]:
+      - link "Back to homepage" [ref=e61] [cursor=pointer]:
+        - /url: /
