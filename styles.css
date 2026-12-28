@@ -45,3 +45,4 @@
 .mini-list-item{display:flex;justify-content:space-between;gap:10px;font-size:11px}
 .muted{color:#897d7b;font-size:11px}
 @media(max-width:800px){.admin-grid{grid-template-columns:1fr}}
+.format-icon{width:23px;height:23px;border:2px solid var(--red);border-radius:4px}
