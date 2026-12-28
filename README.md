@@ -1,21 +1,20 @@
 ﻿# JohnAyo Games — Season 01
 
-Plain HTML + CSS + JS site for a private, invite-only 7-day online gaming tournament (16–24 players).
+React + Vite + Supabase site for a private, invite-only 7-day online gaming tournament (16–24 players).
 
-## Run locally
-Open with a local static server (not ile://), e.g.:
+## Local setup
 `ash
-npx serve .
+npm install
+cp .env.example .env
+npm run dev
 `
-or VS Code Live Server.
+Set in .env:
+- VITE_SUPABASE_URL
+- VITE_SUPABASE_PUBLISHABLE_KEY (never the service_role key)
+- VITE_TURNSTILE_SITE_KEY (optional, Cloudflare Turnstile)
 
-## Configure
-Edit config.js (these are public client values):
-- SUPABASE_URL
-- SUPABASE_ANON_KEY (publishable/anon key only — never the service_role key)
-- TURNSTILE_SITE_KEY (optional, Cloudflare Turnstile)
-
-The service-role key is used only inside the egister-player Edge Function (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY env vars, set by Supabase).
+## Vercel
+Framework: Vite. Set the same VITE_* env vars in Vercel Project Settings, then redeploy.
 
 ## Supabase setup
 Run migrations in order in the SQL Editor:
@@ -29,12 +28,5 @@ supabase functions deploy register-player
 supabase secrets set TURNSTILE_SECRET_KEY=your_turnstile_secret_key
 `
 
-## Pages
-- index.html — landing page
-- egister.html — 5-step invite-only registration
-- login.html — player sign-in
-- dashboard.html — player dashboard
-- dmin.html — organiser admin (role-gated; assign admin manually in DB)
-
-## Deploy (Vercel/static)
-Deploy the folder as a static site (no build step). Ensure config.js contains the correct public Supabase values before deploying.
+## Routes
+/ landing, /register registration, /login sign-in, /dashboard player dashboard, /admin organiser (role-gated; assign admin manually in DB).
