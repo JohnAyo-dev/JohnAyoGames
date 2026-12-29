@@ -102,6 +102,63 @@ Deno.serve(async (request: Request) => {
 
     if (caller.role !== "admin") return reply(403, { error: "Administrator access required." });
 
+    if (action === "create_direct") {
+      const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
+      const username = typeof body?.username === "string" ? body.username.trim() : "";
+      const password = typeof body?.password === "string" ? body.password : "";
+      if (fullName.length < 1 || fullName.length > 60) {
+        return reply(400, { error: "Name must be between 1 and 60 characters." });
+      }
+      if (!/^[A-Za-z0-9_.?¿]{2,30}$/u.test(username)) {
+        return reply(400, { error: "Username must be 2–30 letters, numbers, dots, underscores or question marks." });
+      }
+      if (!password || password.length > 1024) {
+        return reply(400, { error: "Enter a password." });
+      }
+      if (password.length < 6 && !passwordPepper) {
+        return reply(503, { error: "Short roster passwords require PASSWORD_PEPPER to be configured." });
+      }
+
+      const { count, error: countError } = await admin
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "player");
+      if (countError) throw new Error(countError.message);
+      if ((count || 0) >= 24) return reply(409, { error: "The Season 01 roster is full (24 players)." });
+
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: `player-${crypto.randomUUID()}@johnayogames.com`,
+        password: `${password}${passwordPepper}`,
+        email_confirm: true,
+        user_metadata: { full_name: fullName, username }
+      });
+      if (createError || !created.user?.id) {
+        throw new Error(createError?.message || "Could not create the player account.");
+      }
+
+      const { data: newProfile, error: profileError } = await admin
+        .from("profiles")
+        .insert({
+          id: created.user.id,
+          full_name: fullName,
+          display_name: fullName,
+          username,
+          role: "player",
+          status: "active",
+          must_change_password: false
+        })
+        .select("id,player_id,full_name,username,status")
+        .single();
+      if (profileError || !newProfile) {
+        await admin.auth.admin.deleteUser(created.user.id);
+        if (profileError?.code === "23505") {
+          return reply(409, { error: "That username is already in use." });
+        }
+        throw new Error(profileError?.message || "The player profile could not be created.");
+      }
+      return reply(200, { success: true, player: newProfile });
+    }
+
     if (action === "create") {
       const fullName = typeof body?.full_name === "string" ? body.full_name.trim() : "";
       const username = typeof body?.username === "string" ? body.username.trim() : "";

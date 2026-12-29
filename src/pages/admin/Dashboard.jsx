@@ -166,6 +166,14 @@ export default function AdminDashboard() {
     return result;
   }
 
+  async function addPlayer(values) {
+    const result = await callPlayerAdmin({ action: "create_direct", ...values });
+    const player = result?.player;
+    setNotice(player ? `Player added: ${player.username} · ${player.player_id}.` : "Player added.");
+    await loadData({ quiet: true });
+    return result;
+  }
+
   async function saveChallenge(values) {
     setBusy(true); setActionError(""); setNotice("");
     try {
@@ -246,7 +254,7 @@ export default function AdminDashboard() {
     finally { setBusy(false); }
   }
 
-  const panelProps = { data, loading, busy, playerById, gameById, onInvitePlayer: invitePlayer, onUpdatePlayer: updatePlayer, onStatus: changePlayerStatus, onResetPassword: resetPlayerPassword, onSaveChallenge: saveChallenge, onReview: reviewSubmission, onAdjustScore: adjustScore, onSaveAnnouncement: saveAnnouncement, onDeleteAnnouncement: deleteAnnouncement };
+  const panelProps = { data, loading, busy, playerById, gameById, onInvitePlayer: invitePlayer, onAddPlayer: addPlayer, onUpdatePlayer: updatePlayer, onStatus: changePlayerStatus, onResetPassword: resetPlayerPassword, onSaveChallenge: saveChallenge, onReview: reviewSubmission, onAdjustScore: adjustScore, onSaveAnnouncement: saveAnnouncement, onDeleteAnnouncement: deleteAnnouncement };
 
   return <main className="admin-console">
     <header className="admin-console-topbar">
@@ -301,13 +309,15 @@ function OverviewPanel({ data, loading, totals, playerById, gameById, onNavigate
   </section>;
 }
 
-function PlayersPanel({ data, loading, busy, onInvitePlayer, onUpdatePlayer, onStatus, onResetPassword }) {
+function PlayersPanel({ data, loading, busy, onInvitePlayer, onAddPlayer, onUpdatePlayer, onStatus, onResetPassword }) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [editing, setEditing] = useState(null);
   const [editError, setEditError] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteError, setInviteError] = useState("");
+  const [addOpen, setAddOpen] = useState(false);
+  const [addError, setAddError] = useState("");
   const players = data.players.filter(item => item.role === "player");
   const filtered = players.filter(item => {
     const match = `${item.player_id} ${item.full_name} ${item.username}`.toLowerCase().includes(search.toLowerCase());
@@ -329,9 +339,18 @@ function PlayersPanel({ data, loading, busy, onInvitePlayer, onUpdatePlayer, onS
       setInviteOpen(false);
     } catch (error) { setInviteError(errorMessage(error)); }
   }
+  async function submitAdd(event) {
+    event.preventDefault(); setAddError("");
+    const form = new FormData(event.currentTarget);
+    try {
+      await onAddPlayer({ full_name: form.get("full_name"), username: form.get("username"), password: form.get("password") });
+      setAddOpen(false);
+    } catch (error) { setAddError(errorMessage(error)); }
+  }
   return <section className="admin-workspace">
-    <PanelTitle kicker="ROSTER / ACCOUNT CONTROL" title="THE PLAYERS." description="Invite participants securely, manage account access and recover logins." action={<button className="button button-red" type="button" onClick={() => { setInviteError(""); setInviteOpen(true); }}>INVITE PLAYER <ArrowRight size={14}/></button>}/>
+    <PanelTitle kicker="ROSTER / ACCOUNT CONTROL" title="THE PLAYERS." description="Invite participants securely, manage account access and recover logins." action={<div className="admin-console-actions"><button className="button button-ghost" type="button" onClick={() => { setAddError(""); setAddOpen(true); }}>ADD PLAYER <ArrowRight size={14}/></button><button className="button button-red" type="button" onClick={() => { setInviteError(""); setInviteOpen(true); }}>INVITE PLAYER <ArrowRight size={14}/></button></div>}/>
     <div className="admin-panel-toolbar"><label className="admin-search"><Search size={15}/><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Find a player or Player ID" aria-label="Search players"/></label><select value={filter} onChange={event => setFilter(event.target.value)} aria-label="Filter player status"><option value="all">All statuses</option><option value="active">Active</option><option value="pending">Pending</option><option value="suspended">Suspended</option></select><span className="admin-result-count">{filtered.length} / {players.length} PLAYERS</span></div>
+    {addOpen && <section className="admin-work-card admin-editor"><div className="admin-card-heading"><div><span className="section-kicker">DIRECT ACCOUNT PROVISIONING</span><h2>ADD A PLAYER.</h2></div><button className="link-btn" type="button" onClick={() => setAddOpen(false)}>CLOSE</button></div><p className="admin-invite-help">Create an active account now. Share the password with the player securely.</p>{addError && <div className="alert error" role="alert">{addError}</div>}<form className="admin-invite-form" onSubmit={submitAdd}><label>FULL NAME<input name="full_name" required maxLength="60" autoComplete="name"/></label><label>USERNAME<input name="username" required minLength="2" maxLength="30" pattern="[A-Za-z0-9_.?¿]+" autoComplete="username"/></label><label>PASSWORD<input name="password" type="password" required maxLength="1024" autoComplete="new-password"/></label><div className="admin-form-actions"><button className="button button-ghost" type="button" onClick={() => setAddOpen(false)}>CANCEL</button><button className="button button-red" disabled={busy}>{busy ? "ADDING PLAYER..." : "ADD PLAYER"}</button></div></form></section>}
     {inviteOpen && <section className="admin-work-card admin-editor"><div className="admin-card-heading"><div><span className="section-kicker">SECURE ACCOUNT PROVISIONING</span><h2>INVITE A PLAYER.</h2></div><button className="link-btn" type="button" onClick={() => setInviteOpen(false)}>CLOSE</button></div><p className="admin-invite-help">A permanent Player ID is generated by the database. Supabase emails a secure link so the player can set their password. New accounts start pending until you activate them.</p>{inviteError && <div className="alert error" role="alert">{inviteError}</div>}<form className="admin-invite-form" onSubmit={submitInvite}><label>FULL NAME<input name="full_name" required maxLength="60" autoComplete="name"/></label><label>USERNAME<input name="username" required minLength="2" maxLength="30" pattern="[A-Za-z0-9_.?¿]+" autoComplete="username"/></label><label>EMAIL ADDRESS<input name="email" type="email" required maxLength="254" autoComplete="email"/></label><div className="admin-form-actions"><button className="button button-ghost" type="button" onClick={() => setInviteOpen(false)}>CANCEL</button><button className="button button-red" disabled={busy}>{busy ? "SENDING INVITE..." : "SEND SECURE INVITE"}</button></div></form></section>}
     {editing && <div className="admin-modal-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setEditing(null); }}><section className="admin-modal" role="dialog" aria-modal="true" aria-labelledby="edit-player-title"><button className="admin-modal-close" type="button" onClick={() => setEditing(null)} aria-label="Close"><X size={18}/></button><div className="section-kicker">PLAYER PROFILE / {editing.player_id}</div><h2 id="edit-player-title">EDIT PLAYER.</h2><p>Player ID and role stay permanent. Name and username changes are validated by the server.</p>{editError && <div className="alert error" role="alert">{editError}</div>}<form className="admin-form" onSubmit={submitEdit}><label>FULL NAME<input name="full_name" required maxLength="60" defaultValue={editing.full_name || editing.display_name}/></label><label>USERNAME<input name="username" required minLength="2" maxLength="30" pattern="[A-Za-z0-9_.?¿]+" defaultValue={editing.username}/></label><div className="admin-form-actions"><button type="button" className="button button-ghost" onClick={() => setEditing(null)}>CANCEL</button><button className="button button-red" disabled={busy}>SAVE PLAYER</button></div></form></section></div>}
     <div className="admin-work-card admin-table-card"><div className="admin-card-heading"><div><span className="section-kicker">ACCOUNT DIRECTORY</span><h2>REGISTERED PLAYERS <small>{players.length}</small></h2></div><span className="admin-fixed-roster"><Shield size={13}/> 24 PLAYER CAP</span></div>
