@@ -1,0 +1,45 @@
+{
+  "notes": "Source of truth for the Wordsmith question bank. Edit here, then run 'npm run generate:seed' to regenerate the SQL VALUES block in database/migrations/017_wordsmith.sql. The database table public.wordsmith_questions remains authoritative at runtime; answers are never readable by browser roles.",
+  "difficultyPoints": {
+    "easy": { "points": 20, "hintDeduction": 5 },
+    "medium": { "points": 35, "hintDeduction": 8 },
+    "hard": { "points": 65, "hintDeduction": 16 }
+  },
+  "questions": [
+    { "mode": 1, "position": 1, "difficulty": "easy", "prompt": "Unscramble: ABBIRT", "answer": "rabbit", "alternatives": [], "hint": "Small furry animal with long ears." },
+    { "mode": 1, "position": 2, "difficulty": "easy", "prompt": "Unscramble: DINOWW", "answer": "window", "alternatives": [], "hint": "Opening in a wall that lets in light." },
+    { "mode": 1, "position": 3, "difficulty": "medium", "prompt": "Unscramble: AEEHLNPT", "answer": "elephant", "alternatives": [], "hint": "The largest land animal." },
+    { "mode": 1, "position": 4, "difficulty": "medium", "prompt": "Unscramble: EEINRSUV", "answer": "universe", "alternatives": [], "hint": "Everything that exists, including all stars and galaxies." },
+    { "mode": 1, "position": 5, "difficulty": "hard", "prompt": "Unscramble: AACHMPRY", "answer": "pharmacy", "alternatives": [], "hint": "Place where medicines are dispensed." },
+
+    { "mode": 2, "position": 1, "difficulty": "easy", "prompt": "Guess the hidden five-letter word. You have six guesses.", "answer": "music", "alternatives": [], "hint": "It starts with M and is made to be listened to." },
+    { "mode": 2, "position": 2, "difficulty": "easy", "prompt": "Guess the hidden five-letter word. You have six guesses.", "answer": "white", "alternatives": [], "hint": "It starts with W and is the colour of snow." },
+    { "mode": 2, "position": 3, "difficulty": "medium", "prompt": "Guess the hidden five-letter word. You have six guesses.", "answer": "water", "alternatives": [], "hint": "It starts with W and you drink it every day." },
+    { "mode": 2, "position": 4, "difficulty": "medium", "prompt": "Guess the hidden five-letter word. You have six guesses.", "answer": "house", "alternatives": [], "hint": "It starts with H and is a place where people live." },
+    { "mode": 2, "position": 5, "difficulty": "hard", "prompt": "Guess the hidden five-letter word. You have six guesses.", "answer": "flood", "alternatives": [], "hint": "It starts with F and is an overflow of water." },
+
+    { "mode": 3, "position": 1, "difficulty": "easy", "prompt": "Complete the word: g_r_en", "answer": "garden", "alternatives": [], "hint": "The word has 2 missing letters." },
+    { "mode": 3, "position": 2, "difficulty": "easy", "prompt": "Complete the word: _unset", "answer": "sunset", "alternatives": [], "hint": "The word has 1 missing letter." },
+    { "mode": 3, "position": 3, "difficulty": "medium", "prompt": "Complete the word: l_br_ry", "answer": "library", "alternatives": [], "hint": "The word has 2 missing letters." },
+    { "mode": 3, "position": 4, "difficulty": "medium", "prompt": "Complete the word: m_rr_r", "answer": "mirror", "alternatives": [], "hint": "The word has 2 missing letters." },
+    { "mode": 3, "position": 5, "difficulty": "hard", "prompt": "Complete the word: te_pe_at_r_", "answer": "temperature", "alternatives": [], "hint": "The word has 4 missing letters." },
+
+    { "mode": 4, "position": 1, "difficulty": "easy", "prompt": "Rearrange the letters: EGIRT", "answer": "tiger", "alternatives": [], "hint": "A large striped cat." },
+    { "mode": 4, "position": 2, "difficulty": "easy", "prompt": "Rearrange the letters: ADINR", "answer": "dinar", "alternatives": ["drain"], "hint": "Currency unit of several Middle Eastern countries (another valid rearrangement is a word for a channel)." },
+    { "mode": 4, "position": 3, "difficulty": "medium", "prompt": "Rearrange the letters: AENRTU", "answer": "nature", "alternatives": [], "hint": "The natural world around us, including plants and animals." },
+    { "mode": 4, "position": 4, "difficulty": "medium", "prompt": "Rearrange the letters: AELNPT", "answer": "planet", "alternatives": [], "hint": "A large body orbiting a star." },
+    { "mode": 4, "position": 5, "difficulty": "hard", "prompt": "Rearrange the letters: AELNNRT", "answer": "lantern", "alternatives": [], "hint": "A portable light with a glass case." },
+
+    { "mode": 5, "position": 1, "difficulty": "easy", "prompt": "dog : puppy :: cat : ?", "answer": "kitten", "alternatives": ["kitten"], "hint": "A young one of the animal." },
+    { "mode": 5, "position": 2, "difficulty": "easy", "prompt": "hot : cold :: up : ?", "answer": "down", "alternatives": ["down"], "hint": "Think of the opposite direction." },
+    { "mode": 5, "position": 3, "difficulty": "medium", "prompt": "doctor : hospital :: teacher : ?", "answer": "school", "alternatives": ["school", "classroom"], "hint": "Where a teacher works." },
+    { "mode": 5, "position": 4, "difficulty": "medium", "prompt": "bird : nest :: bee : ?", "answer": "hive", "alternatives": ["hive"], "hint": "Where bees live." },
+    { "mode": 5, "position": 5, "difficulty": "hard", "prompt": "scribe : manuscript :: sculptor : ?", "answer": "sculpture", "alternatives": ["statue"], "hint": "Think about what a sculptor makes." },
+
+    { "mode": 6, "position": 1, "difficulty": "easy", "prompt": "What has hands but cannot clap?", "answer": "clock", "alternatives": ["a clock"], "hint": "It tells the time." },
+    { "mode": 6, "position": 2, "difficulty": "easy", "prompt": "I have cities, but no houses. I have mountains, but no trees. What am I?", "answer": "map", "alternatives": ["a map"], "hint": "You might use one to find your way." },
+    { "mode": 6, "position": 3, "difficulty": "medium", "prompt": "The more you take, the more you leave behind. What am I?", "answer": "footsteps", "alternatives": ["footstep", "footprints", "footprint"], "hint": "Think about walking." },
+    { "mode": 6, "position": 4, "difficulty": "medium", "prompt": "What gets wetter the more it dries?", "answer": "towel", "alternatives": ["a towel"], "hint": "Think about something used after a bath." },
+    { "mode": 6, "position": 5, "difficulty": "hard", "prompt": "What can you catch but not throw?", "answer": "cold", "alternatives": ["a cold", "the cold"], "hint": "It is something you might get when you are unwell." }
+  ]
+}

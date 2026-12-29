@@ -61,6 +61,7 @@ The login page displays participant rows only (`No. / ID / Name / Username`, no 
 - `/` — public standalone homepage (`index.html`)
 - `/login` — React login page (Name, Username, Password + visibility toggle + Season 01 roster)
 - `/player/dashboard` — protected, `role = player`
+- `/wordsmith` — protected, `role = player` (Arena 02: The Word Smith)
 - `/admin/dashboard` — protected, `role = admin` (status/password management for fixed roster)
 - `/leaderboard` — public-safe standings view
 - `/register`, `/dashboard`, `/admin`, `/login.html`, `/register.html` — redirects to `/login`, `/player/dashboard`, `/admin/dashboard`, `/login`, `/login`

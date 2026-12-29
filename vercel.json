@@ -10,6 +10,10 @@
     { "source": "/dashboard", "destination": "/app.html" },
     { "source": "/admin", "destination": "/app.html" },
     { "source": "/trivia", "destination": "/app.html" },
-    { "source": "/trivia/", "destination": "/app.html" }
+    { "source": "/trivia/", "destination": "/app.html" },
+    { "source": "/wordsmith", "destination": "/app.html" },
+    { "source": "/wordsmith/", "destination": "/app.html" },
+    { "source": "/word-puzzles", "destination": "/app.html" },
+    { "source": "/word-puzzles/", "destination": "/app.html" }
   ]
 }

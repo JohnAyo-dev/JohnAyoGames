@@ -120,7 +120,8 @@ export default function PlayerDashboard() {
         </div> : <div className="player-challenge-list">
           {games.map(game => {
             const score = scores.find(item => item.game_id === game.id);
-            const canPlay = game.slug === "trivia";
+            const canPlay = game.slug === "trivia" || game.slug === "wordsmith";
+            const gameRoute = game.slug === "wordsmith" ? "/wordsmith" : "/trivia";
             return <article className="player-challenge-row" key={game.id}>
               <div className="player-challenge-index">{String(games.indexOf(game) + 1).padStart(2, "0")}</div>
               <div className="player-challenge-copy">
@@ -130,7 +131,7 @@ export default function PlayerDashboard() {
                 {score && <span className="player-score-label">VERIFIED RESULT: {score.points} / {game.max_points}</span>}
               </div>
               {canPlay
-                ? <Link className="button button-red" to="/trivia">{score ? "VIEW RESULT" : "PLAY NOW"} <ArrowRight size={15}/></Link>
+                ? <Link className="button button-red" to={gameRoute}>{score ? "VIEW RESULT" : "PLAY NOW"} <ArrowRight size={15}/></Link>
                 : <a className="button button-ghost" href="/games.html">GAME INFO <ArrowRight size={15}/></a>}
             </article>;
           })}
