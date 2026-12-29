@@ -31,10 +31,13 @@ npm run preview
 Framework: Vite. `src/supabase.js` falls back to the project's public URL and publishable key, so no `VITE_*` env vars are required for deployment. `vercel.json` rewrites SPA routes to `/app.html` while serving root static `.html` files directly.
 
 ## Supabase setup
-The connected production project has migrations `001`–`014` applied. The Word Smith database migration is also applied (recorded as `wordsmith` in Supabase migration history):
+The connected production project has foundation migrations `001`–`014`, admin workflow migrations `015`–`016`, and Word Smith migration `017` applied:
 - `006_auth_system.sql` — adds `player_id`, `status`, `must_change_password`, `updated_at`, DB-generated `JAG-####` / `ADM-####` IDs, trigger/RLS protection, `clear_must_change_password` RPC.
 - `007_restore_supabase_grants.sql` — restores legacy broad grants (must be paired with hosted `008_auth_hardening`, which repairs sequences and restores least-privilege grants).
 - `009_roster_usernames.sql` — allows `^[A-Za-z0-9_.?¿]{2,30}$` usernames and adds a case-insensitive unique index on `lower(username)`.
+- `015_admin_console_workflows.sql` — enables challenge management, submission review, verified score adjustments, score audit history, and announcements.
+- `016_sync_player_id_sequence.sql` — keeps generated player IDs above existing roster IDs.
+- `017_wordsmith.sql` — installs and seeds the protected Word Smith game.
 - `017_wordsmith.sql` — creates the protected Word Smith question bank, attempts, server-side scoring and timers, and seeds 30 tasks. The game is now published and available from the player dashboard.
 
 ### Edge Functions
@@ -63,7 +66,7 @@ The login page displays participant rows only (`No. / ID / Name / Username`, no 
 - `/login` — React login page (Name, Username, Password + visibility toggle + Season 01 roster)
 - `/player/dashboard` — protected, `role = player`
 - `/wordsmith` — protected, `role = player` (Arena 02)
-- `/admin/dashboard` — protected, `role = admin` (status/password management for fixed roster)
+- `/admin/dashboard` — protected, `role = admin` (overview, players, challenges, submissions, score audit, announcements)
 - `/leaderboard` — public-safe standings view
 - `/register`, `/dashboard`, `/admin`, `/login.html`, `/register.html` — redirects to `/login`, `/player/dashboard`, `/admin/dashboard`, `/login`, `/login`
 
@@ -73,3 +76,4 @@ Role checks are enforced in React (`AuthContext`, `ProtectedRoute`) and in Postg
 - `npm run build` succeeds. Vite reports a large main JavaScript chunk; this does not block the build.
 - The live Supabase project contains all 30 Word Smith tasks, 12,653 allowed five-letter guesses, seven game functions, and RLS on all five Word Smith tables.
 - Word Smith is connected to the existing Supabase client and its database functions. Its game status is `published`.
+- The connected project has the admin workflow columns, functions, score audit table, and required table grants. The `admin-players` Edge Function is active.

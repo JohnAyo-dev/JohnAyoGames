@@ -31,10 +31,13 @@ npm run preview
 Framework: Vite. `src/supabase.js` falls back to the project's public URL and publishable key, so no `VITE_*` env vars are required for deployment. `vercel.json` rewrites SPA routes to `/app.html` while serving root static `.html` files directly.
 
 ## Supabase setup
-Remote migrations applied in order (`001`–`007`, hosted `008_auth_hardening`, `009_roster_usernames.sql`):
+The connected production project has the foundation migrations `001`–`014`, the admin workflow migrations `015`–`016`, and the Word Smith migration `017` applied:
 - `006_auth_system.sql` — adds `player_id`, `status`, `must_change_password`, `updated_at`, DB-generated `JAG-####` / `ADM-####` IDs, trigger/RLS protection, `clear_must_change_password` RPC.
 - `007_restore_supabase_grants.sql` — restores legacy broad grants (must be paired with hosted `008_auth_hardening`, which repairs sequences and restores least-privilege grants).
 - `009_roster_usernames.sql` — allows `^[A-Za-z0-9_.?¿]{2,30}$` usernames and adds a case-insensitive unique index on `lower(username)`.
+- `015_admin_console_workflows.sql` — enables challenge management, submission review, verified score adjustments, score audit history, and announcements.
+- `016_sync_player_id_sequence.sql` — keeps generated player IDs above existing roster IDs.
+- `017_wordsmith.sql` — installs and seeds the protected Word Smith game.
 
 ### Edge Functions
 Only two functions are deployed on the project:
@@ -62,7 +65,7 @@ The login page displays participant rows only (`No. / ID / Name / Username`, no 
 - `/login` — React login page (Name, Username, Password + visibility toggle + Season 01 roster)
 - `/player/dashboard` — protected, `role = player`
 - `/wordsmith` — protected, `role = player` (Arena 02: The Word Smith)
-- `/admin/dashboard` — protected, `role = admin` (status/password management for fixed roster)
+- `/admin/dashboard` — protected, `role = admin` (overview, players, challenges, submissions, score audit, announcements)
 - `/leaderboard` — public-safe standings view
 - `/register`, `/dashboard`, `/admin`, `/login.html`, `/register.html` — redirects to `/login`, `/player/dashboard`, `/admin/dashboard`, `/login`, `/login`
 
@@ -70,4 +73,5 @@ Role checks are enforced in React (`AuthContext`, `ProtectedRoute`) and in Postg
 
 ## Verification status
 - `npm run build` succeeds.
-- Frontend build and function source syntax are checked locally. Hosted credentials and account state require verification against the connected Supabase project; no plaintext credentials are kept in the repository.
+- The admin workflow migrations and their database objects are present on the connected Supabase project. The `admin-players` Edge Function is active.
+- Supabase security checks still report existing project findings, including the public leaderboard view and broad callable-function advisories. Admin RPCs check the caller's active admin role before changing records.
