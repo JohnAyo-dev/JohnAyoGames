@@ -126,6 +126,17 @@ Deno.serve(async (request: Request) => {
       if (countError) throw new Error(countError.message);
       if ((count || 0) >= 24) return reply(409, { error: "The Season 01 roster is full (24 players)." });
 
+      const { data: existingPlayers, error: idsError } = await admin
+        .from("profiles")
+        .select("player_id")
+        .eq("role", "player");
+      if (idsError) throw new Error(idsError.message);
+      const highestPlayerNumber = (existingPlayers || []).reduce((highest, player) => {
+        const match = /^JAG-(\d{4})$/.exec(player.player_id || "");
+        return match ? Math.max(highest, Number(match[1])) : highest;
+      }, 0);
+      const nextPlayerId = `JAG-${String(highestPlayerNumber + 1).padStart(4, "0")}`;
+
       const { data: created, error: createError } = await admin.auth.admin.createUser({
         email: `player-${crypto.randomUUID()}@johnayogames.com`,
         password: `${password}${passwordPepper}`,
@@ -140,6 +151,7 @@ Deno.serve(async (request: Request) => {
         .from("profiles")
         .insert({
           id: created.user.id,
+          player_id: nextPlayerId,
           full_name: fullName,
           display_name: fullName,
           username,
@@ -151,8 +163,12 @@ Deno.serve(async (request: Request) => {
         .single();
       if (profileError || !newProfile) {
         await admin.auth.admin.deleteUser(created.user.id);
-        if (profileError?.code === "23505") {
+        const conflictFields = `${profileError?.message || ""} ${profileError?.details || ""}`.toLowerCase();
+        if (profileError?.code === "23505" && conflictFields.includes("username")) {
           return reply(409, { error: "That username is already in use." });
+        }
+        if (profileError?.code === "23505" && conflictFields.includes("player_id")) {
+          return reply(409, { error: "The next Player ID is already assigned. The organiser needs to sync the Player ID sequence." });
         }
         throw new Error(profileError?.message || "The player profile could not be created.");
       }

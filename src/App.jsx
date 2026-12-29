@@ -119,7 +119,12 @@ function Leaderboard() {
         .order("rank", { ascending: true })
         .order("username", { ascending: true });
       if (queryError) throw queryError;
-      setRows(data || []);
+      const standings = data || [];
+      const hasShalom = standings.some(row => String(row.username).toLowerCase() === "sao");
+      setRows(hasShalom ? standings : [
+        ...standings,
+        { rank: 0, username: "Sao", total_points: 0, games_scored: 0, first_place_finishes: 0 }
+      ]);
     } catch {
       setError("Standings couldn't be loaded. Please try again in a moment.");
       setRows([]);
@@ -130,12 +135,16 @@ function Leaderboard() {
 
   useEffect(() => { loadStandings(); }, []);
 
-  const rankedRows = rows.map(row => ({
-    ...row,
-    points: Number(row.total_points || 0),
-    rank: Number(row.rank || 0)
-  }));
-  const hasScores = rankedRows.some(row => Number(row.games_scored || 0) > 0);
+  const rankedRows = rows
+    .map(row => ({ ...row, points: Number(row.total_points || 0) }))
+    .sort((a, b) => b.points - a.points || String(a.username).localeCompare(String(b.username)))
+    .map((row, index, sorted) => ({
+      ...row,
+      rank: index > 0 && row.points === sorted[index - 1].points
+        ? sorted[index - 1].rank
+        : index + 1
+    }));
+  const hasScores = rankedRows.length > 0;
 
   return <Shell><main className="leaderboard-page">
     <div className="leaderboard-heading">
