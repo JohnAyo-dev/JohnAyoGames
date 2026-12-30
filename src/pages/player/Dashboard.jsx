@@ -5,6 +5,7 @@ import { useAuth } from "../../contexts/AuthContext.jsx";
 import { rosterFor } from "../../roster.js";
 import { isSupabaseConfigured, supabase } from "../../supabase.js";
 import { LeaderboardSkeleton } from "../../components/common/LoadingSkeletons.jsx";
+import RankChangeIndicator, { RANK_HISTORY_KEY, readSavedRanks } from "../../components/common/RankChangeIndicator.jsx";
 
 export default function PlayerDashboard() {
   const { profile, signOut } = useAuth();
@@ -13,6 +14,7 @@ export default function PlayerDashboard() {
   const [games, setGames] = useState([]);
   const [scores, setScores] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
+  const [prevRanks] = useState(readSavedRanks);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState("");
   const [leaderboardError, setLeaderboardError] = useState("");
@@ -64,6 +66,14 @@ export default function PlayerDashboard() {
     });
     return () => { active = false; };
   }, [profile?.id]);
+
+  const leaderboardRankSnapshot = leaderboard.map(row => `${row.username}:${row.rank}`).join("|");
+  useEffect(() => {
+    if (!leaderboardRankSnapshot) return;
+    const current = {};
+    leaderboard.forEach(row => { current[row.username] = Number(row.rank); });
+    try { localStorage.setItem(RANK_HISTORY_KEY, JSON.stringify(current)); } catch {}
+  }, [leaderboardRankSnapshot]);
 
   const playerStanding = leaderboard.find(row =>
     String(row.username).toLowerCase() === String(profile?.username || "").toLowerCase()
@@ -177,7 +187,7 @@ export default function PlayerDashboard() {
             <tbody>{leaderboard.map(row => {
               const ownRow = String(row.username).toLowerCase() === String(profile?.username || "").toLowerCase();
               return <tr key={row.username} className={`${Number(row.rank) <= 3 ? "player-home-podium" : ""}${ownRow ? " player-home-own-row" : ""}`}>
-                <td><span className="leaderboard-rank">{String(row.rank).padStart(2, "0")}</span></td>
+                <td><span className="leaderboard-rank">{String(row.rank).padStart(2, "0")}</span><RankChangeIndicator currentRank={Number(row.rank)} previousRank={prevRanks[row.username]}/></td>
                 <td><strong>@{row.username}</strong>{ownRow && <span className="player-you-label">YOU</span>}</td>
                 <td className="leaderboard-points">{Number(row.total_points || 0)}</td>
                 <td>{Number(row.games_scored || 0)}</td>

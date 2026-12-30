@@ -14,6 +14,7 @@ import DrawGuess from "./pages/DrawGuess.jsx";
 import PlayerDashboard from "./pages/player/Dashboard.jsx";
 import AdminDashboard from "./pages/admin/Dashboard.jsx";
 import { LeaderboardSkeleton } from "./components/common/LoadingSkeletons.jsx";
+import RankChangeIndicator, { RANK_HISTORY_KEY, readSavedRanks } from "./components/common/RankChangeIndicator.jsx";
 
 const games = [
   { n: "01", title: "Trivia", desc: "Knowledge, logic and quick thinking.", type: "INDIVIDUAL" },
@@ -103,6 +104,7 @@ function Home() {
 
 function Leaderboard() {
   const [rows,setRows] = useState([]);
+  const [prevRanks,setPrevRanks] = useState(readSavedRanks);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
 
@@ -146,6 +148,14 @@ function Leaderboard() {
         ? sorted[index - 1].rank
         : index + 1
     }));
+  const rankSnapshot = rankedRows.map(row => `${row.username}:${row.rank}`).join("|");
+  useEffect(() => {
+    if (!rankSnapshot || loading) return;
+    const current = {};
+    rankedRows.forEach(row => { current[row.username] = row.rank; });
+    try { localStorage.setItem(RANK_HISTORY_KEY, JSON.stringify(current)); } catch {}
+  }, [rankSnapshot, loading]);
+
   const hasScores = rankedRows.length > 0;
 
   return <Shell><main className="leaderboard-page">
@@ -159,7 +169,7 @@ function Leaderboard() {
     {hasScores && <div className="leaderboard-table-wrap"><table className="leaderboard-table">
       <thead><tr><th scope="col">RANK</th><th scope="col">PLAYER</th><th scope="col">VERIFIED POINTS</th><th scope="col">SCORED ROUNDS</th></tr></thead>
       <tbody>{rankedRows.map(row => <tr className={row.rank <= 3 ? `leaderboard-top leaderboard-rank-${row.rank}` : ""} key={row.username}>
-        <td><span className="leaderboard-rank">{String(row.rank).padStart(2, "0")}</span></td>
+        <td><span className="leaderboard-rank">{String(row.rank).padStart(2, "0")}</span><RankChangeIndicator currentRank={row.rank} previousRank={prevRanks[row.username]}/></td>
         <td><strong>@{row.username}</strong>{Number(row.first_place_finishes || 0) > 0 && <span className="leaderboard-note">{row.first_place_finishes} first-place finishes</span>}</td>
         <td className="leaderboard-points">{row.points}</td>
         <td>{Number(row.games_scored || 0)}</td>

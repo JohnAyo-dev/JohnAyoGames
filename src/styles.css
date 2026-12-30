@@ -89,6 +89,9 @@
 .leaderboard-table .leaderboard-top td:first-child{border-left:3px solid var(--red)}
 .leaderboard-table .leaderboard-rank-1 td:first-child{border-left-color:#f2c16b}
 .leaderboard-rank{font-family:"Barlow Condensed",sans-serif;font-size:22px;font-weight:800;color:#f4eeec}
+.rank-change{display:inline-flex;align-items:center;margin-left:8px;vertical-align:middle}
+.rank-change.rank-up{color:#4ade80}
+.rank-change.rank-down{color:#f87171}
 .leaderboard-table td strong{color:#fff;font-size:14px}
 .leaderboard-note{display:block;color:#9e9290;font-size:9px;margin-top:4px}
 .leaderboard-points{font-family:"Barlow Condensed",sans-serif;font-size:25px!important;font-weight:800;color:#fff!important}
