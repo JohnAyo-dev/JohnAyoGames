@@ -68,6 +68,15 @@ export default function PlayerDashboard() {
   const playerStanding = leaderboard.find(row =>
     String(row.username).toLowerCase() === String(profile?.username || "").toLowerCase()
   );
+  const challengeGames = games.some(game => game.slug === "draw-and-guess") ? games : [...games, {
+    id: "draw-and-guess-preview",
+    slug: "draw-and-guess-preview",
+    title: "Draw & Guess",
+    category: "GAME 03 / SOLO PREVIEW",
+    description: "Try the drawing tools and 18 demo guesses on your own. Real tournament play opens when Game 03 is published.",
+    max_points: 100,
+    preview: true
+  }];
   const hasAnyVerifiedScores = leaderboard.some(row => Number(row.games_scored || 0) > 0);
   const totalPoints = playerStanding ? Number(playerStanding.total_points || 0) : 0;
   const rank = playerStanding ? String(playerStanding.rank).padStart(2, "0") : "—";
@@ -113,29 +122,33 @@ export default function PlayerDashboard() {
         </div>
         {loading ? <div className="player-challenge-loading" aria-label="Loading challenges">
           <span/><span/><span/>
-        </div> : games.length === 0 ? <div className="player-home-empty">
-          <Gamepad2/><h3>NO CHALLENGES ARE OPEN.</h3>
-          <p>Published challenges will appear here. Explore the game arenas while you wait.</p>
-          <a className="button button-ghost" href="/games.html">EXPLORE THE GAMES</a>
-        </div> : <div className="player-challenge-list">
-          {games.map(game => {
-            const score = scores.find(item => item.game_id === game.id);
-            const canPlay = game.slug === "trivia" || game.slug === "wordsmith";
-            const gameRoute = game.slug === "wordsmith" ? "/wordsmith" : "/trivia";
-            return <article className="player-challenge-row" key={game.id}>
-              <div className="player-challenge-index">{String(games.indexOf(game) + 1).padStart(2, "0")}</div>
+        </div> : <>
+          {games.length === 0 && <div className="player-home-empty">
+            <Gamepad2/><h3>NO LIVE CHALLENGES YET.</h3>
+            <p>Try the Game 03 solo preview while you wait for the next published arena.</p>
+          </div>}
+          <div className="player-challenge-list">
+          {challengeGames.map((game, index) => {
+            const score = game.preview ? null : scores.find(item => item.game_id === game.id);
+            const canPlay = ["trivia", "wordsmith", "draw-and-guess"].includes(game.slug);
+            const gameRoute = game.slug === "wordsmith" ? "/wordsmith" : game.slug === "draw-and-guess" ? "/draw-and-guess" : "/trivia";
+            return <article className={`player-challenge-row${game.preview ? " player-challenge-preview" : ""}`} key={game.id}>
+              <div className="player-challenge-index">{game.preview ? "03" : String(game.day_number || index + 1).padStart(2, "0")}</div>
               <div className="player-challenge-copy">
-                <span className="section-kicker">{game.category?.toUpperCase()} / {game.max_points} POINTS</span>
+                <span className="section-kicker">{game.preview ? game.category : `${game.category?.toUpperCase()} / ${game.max_points} POINTS`}</span>
                 <h3>{game.title}</h3>
                 <p>{game.description}</p>
                 {score && <span className="player-score-label">VERIFIED RESULT: {score.points} / {game.max_points}</span>}
               </div>
-              {canPlay
+              {game.preview
+                ? <a className="button button-ghost" href="/jags-game03/preview.html">TRY SOLO PREVIEW <ArrowRight size={15}/></a>
+                : canPlay
                 ? <Link className="button button-red" to={gameRoute}>{score ? "VIEW RESULT" : "PLAY NOW"} <ArrowRight size={15}/></Link>
                 : <a className="button button-ghost" href="/games.html">GAME INFO <ArrowRight size={15}/></a>}
             </article>;
           })}
-        </div>}
+          </div>
+        </>}
       </section>
 
       <aside className="player-home-explore">

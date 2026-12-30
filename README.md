@@ -65,6 +65,7 @@ The login page displays participant rows only (`No. / ID / Name / Username`, no 
 - `/login` — React login page (Name, Username, Password + visibility toggle + Season 01 roster)
 - `/player/dashboard` — protected, `role = player`
 - `/wordsmith` — protected, `role = player` (Arena 02: The Word Smith)
+- `/draw-and-guess` — protected, `role = player` (Arena 03: Draw & Guess)
 - `/admin/dashboard` — protected, `role = admin` (overview, players, challenges, submissions, score audit, announcements)
 - `/leaderboard` — public-safe standings view
 - `/register`, `/dashboard`, `/admin`, `/login.html`, `/register.html` — redirects to `/login`, `/player/dashboard`, `/admin/dashboard`, `/login`, `/login`
@@ -75,3 +76,11 @@ Role checks are enforced in React (`AuthContext`, `ProtectedRoute`) and in Postg
 - `npm run build` succeeds.
 - The admin workflow migrations and their database objects are present on the connected Supabase project. The `admin-players` Edge Function is active.
 - Supabase security checks still report existing project findings, including the public leaderboard view and broad callable-function advisories. Admin RPCs check the caller's active admin role before changing records.
+
+## Game 03 — Draw & Guess
+
+Game 03 uses the existing Supabase Auth session and browser client. The game UI is at `/draw-and-guess`; its player-facing state is provided by protected RPCs, and its prompt bank is managed from **Admin Dashboard → Draw prompts**. See [the Game 03 developer guide](jags-game03/README.md) for the flow, scoring normalization, migration setup, and limitations.
+
+The public Draw & Guess arena page includes both **Enter the Arena** (the authenticated game route) and **Try the Solo Preview** (the standalone demo). To inspect the look and play alone without logging in, open [the standalone solo preview](jags-game03/preview.html) directly in a browser. It keeps demo progress only in local storage and makes no server calls.
+
+Install root migrations `018_draw_and_guess.sql`, `019_draw_guess_stage.sql`, and `020_game03_admin_controls.sql` in order before publishing the game. Migration 018 establishes prompt/drawing tables and drawing RPCs. Migration 019 adds durable canvas snapshots, randomized six-artist assignments, guesses, hints, raw scoring events, prompt management, and finalization into the existing `scores` table. Migration 020 adds configurable stage timers, start cutoffs, stage controls, individual deadline extensions, admin monitoring/review, and audited raw-score overrides. The existing Challenges panel still controls overall draft/published/closed status. Do not deploy these migrations to production until reviewed and tested in a disposable Supabase project.
