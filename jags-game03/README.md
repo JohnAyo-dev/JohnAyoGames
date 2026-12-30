@@ -7,7 +7,8 @@ This folder contains the original drawing-stage migration and local PostgreSQL r
 - Authenticated player route `/draw-and-guess`, reusing the existing React app, Supabase client, auth context, player protection, and shared JAGS styling.
 - Easy, medium, and hard drawing prompts with 180, 240, and 300 second server timers.
 - Pencil, eraser, colors, brush size, undo, redo, clear, canvas snapshots, refresh recovery, and submit.
-- Persisted random assignment of six other complete artists (18 drawings total), created when the player is complete and the pool contains at least seven complete artists.
+- Stage 2 opens automatically once seven players have completed all three drawings. The shared artist roster stays open; later finishers join it, and each participant receives a permanently saved random set of six other artists from the roster available when their assignments are created (18 drawings total).
+- Since assignments are permanent, players who finish later can draw from a larger shared roster than players assigned earlier. The UI checks for the seven-player unlock automatically while the player is waiting.
 - Independent 90 second guess timers, one persisted hint, server checked answers, 50/35 guess points, +5 under five seconds, +75 artist points per correct drawing, Clean Sheet, and Da Vinci finalization.
 - Admin prompt CRUD through the existing admin dashboard. Game 03 is published/closed through the existing challenge controls.
 - Admin timer and stage configuration, global start deadlines, individual drawing/guess extensions, player/assignment monitoring, submission inspection, and audited raw-score overrides.
