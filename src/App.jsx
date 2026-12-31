@@ -11,6 +11,7 @@ import Login from "./pages/Login.jsx";
 import Trivia from "./pages/Trivia.jsx";
 import Wordsmith from "./pages/Wordsmith.jsx";
 import DrawGuess from "./pages/DrawGuess.jsx";
+import Reflex from "./pages/Reflex.jsx";
 import PlayerDashboard from "./pages/player/Dashboard.jsx";
 import AdminDashboard from "./pages/admin/Dashboard.jsx";
 import { LeaderboardSkeleton } from "./components/common/LoadingSkeletons.jsx";
@@ -20,7 +21,7 @@ const games = [
   { n: "01", title: "Trivia", desc: "Knowledge, logic and quick thinking.", type: "INDIVIDUAL" },
   { n: "02", title: "The Word Smith", desc: "Six timed modes. Thirty word challenges.", type: "INDIVIDUAL" },
   { n: "03", title: "Draw & Guess", desc: "Turn strange prompts into sketches.", type: "INDIVIDUAL" },
-  { n: "04", title: "Impostor", desc: "Read the room. Find the outsider.", type: "GROUP" },
+  { n: "04", title: "REFLEX", desc: "Six stages of reaction, speed and accuracy.", type: "INDIVIDUAL" },
   { n: "05", title: "Scavenger Hunt", desc: "Follow clues and uncover the answer.", type: "INDIVIDUAL" },
   { n: "06", title: "Strategy games", desc: "Plan carefully. Outthink the field.", type: "MIXED" }
 ];
@@ -230,6 +231,7 @@ export default function App() {
     <Route path="/trivia" element={<ProtectedRoute role="player"><Trivia/></ProtectedRoute>}/>
     <Route path="/wordsmith" element={<ProtectedRoute role="player"><Wordsmith/></ProtectedRoute>}/>
     <Route path="/draw-and-guess" element={<ProtectedRoute role="player"><DrawGuess/></ProtectedRoute>}/>
+    <Route path="/reflex" element={<ProtectedRoute role="player"><Reflex/></ProtectedRoute>}/>
     <Route path="/word-puzzles" element={<ProtectedRoute role="player"><Wordsmith/></ProtectedRoute>}/>
     <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard/></ProtectedRoute>}/>
     <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace/>}/>

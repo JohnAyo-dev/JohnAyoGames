@@ -7,7 +7,8 @@
     "start": "vite --configLoader native --host 127.0.0.1 --port 5173 --strictPort",
     "dev": "vite --configLoader native",
     "build": "vite build --configLoader native",
-    "preview": "vite preview --configLoader native"
+    "preview": "vite preview --configLoader native",
+    "test:reflex": "node --test \"src/reflex/__tests__/*.test.js\""
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.0",
