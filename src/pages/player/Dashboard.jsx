@@ -40,7 +40,7 @@ export default function PlayerDashboard() {
           .select("game_id,points,verified_at")
           .eq("player_id", profile.id)
           .not("verified_at", "is", null),
-        supabase.from("leaderboard")
+        supabase.from("leaderboard_precise")
           .select("rank,username,total_points,games_scored,first_place_finishes")
           .order("rank", { ascending: true })
           .order("username", { ascending: true })

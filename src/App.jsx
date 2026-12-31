@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
+import { lazy, Suspense } from "react";
 import {
   ArrowRight, Bell, CalendarDays, ChevronRight, Gamepad2,
   Globe2, LockKeyhole, ShieldCheck, Trophy
@@ -7,15 +8,15 @@ import {
 import { isSupabaseConfigured, supabase } from "./supabase";
 import { AuthProvider } from "./contexts/AuthContext.jsx";
 import ProtectedRoute from "./routes/ProtectedRoute.jsx";
-import Login from "./pages/Login.jsx";
-import Trivia from "./pages/Trivia.jsx";
-import Wordsmith from "./pages/Wordsmith.jsx";
-import DrawGuess from "./pages/DrawGuess.jsx";
-import Reflex from "./pages/Reflex.jsx";
-import ReflexStagePlay from "./pages/reflex/StagePlay.jsx";
-import ReflexStageHub from "./pages/reflex/StageHub.jsx";
-import PlayerDashboard from "./pages/player/Dashboard.jsx";
-import AdminDashboard from "./pages/admin/Dashboard.jsx";
+const Login = lazy(() => import("./pages/Login.jsx"));
+const Trivia = lazy(() => import("./pages/Trivia.jsx"));
+const Wordsmith = lazy(() => import("./pages/Wordsmith.jsx"));
+const DrawGuess = lazy(() => import("./pages/DrawGuess.jsx"));
+const Reflex = lazy(() => import("./pages/Reflex.jsx"));
+const ReflexStagePlay = lazy(() => import("./pages/reflex/StagePlay.jsx"));
+const ReflexStageHub = lazy(() => import("./pages/reflex/StageHub.jsx"));
+const PlayerDashboard = lazy(() => import("./pages/player/Dashboard.jsx"));
+const AdminDashboard = lazy(() => import("./pages/admin/Dashboard.jsx"));
 import { LeaderboardSkeleton } from "./components/common/LoadingSkeletons.jsx";
 import RankChangeIndicator, { RANK_HISTORY_KEY, readSavedRanks } from "./components/common/RankChangeIndicator.jsx";
 
@@ -45,7 +46,7 @@ function Home() {
       <section className="hero">
         <div className="hero-noise"></div>
         <div className="hero-visual" aria-hidden="true">
-          <img src="/JAGS1.png" alt="" fetchPriority="high" />
+          <img src="/JAGS1.webp" alt="" fetchPriority="high" decoding="async" />
           <span>SEASON 01 · OFFICIAL ART</span>
         </div>
         <div className="hero-copy">
@@ -120,13 +121,28 @@ function Leaderboard() {
     setLoading(true);
     setError("");
     try {
-      const { data, error: queryError } = await supabase
-        .from("leaderboard")
+      let { data, error: queryError } = await supabase
+        .from("leaderboard_precise")
         .select("rank,username,total_points,games_scored,first_place_finishes")
         .order("rank", { ascending: true })
         .order("username", { ascending: true });
+      if (queryError) {
+        const fallback = await supabase
+          .from("leaderboard")
+          .select("rank,username,total_points,games_scored,first_place_finishes")
+          .order("rank", { ascending: true })
+          .order("username", { ascending: true });
+        data = fallback.data;
+        queryError = fallback.error;
+      }
       if (queryError) throw queryError;
-      const standings = data || [];
+      const standings = (data || []).map(row => ({
+        ...row,
+        rank: Number(row.rank || 0),
+        total_points: Number(row.total_points || 0),
+        games_scored: Number(row.games_scored || 0),
+        first_place_finishes: Number(row.first_place_finishes || 0)
+      }));
       const hasShalom = standings.some(row => String(row.username).toLowerCase() === "sao");
       setRows(hasShalom ? standings : [
         ...standings,
@@ -142,15 +158,7 @@ function Leaderboard() {
 
   useEffect(() => { loadStandings(); }, []);
 
-  const rankedRows = rows
-    .map(row => ({ ...row, points: Number(row.total_points || 0) }))
-    .sort((a, b) => b.points - a.points || String(a.username).localeCompare(String(b.username)))
-    .map((row, index, sorted) => ({
-      ...row,
-      rank: index > 0 && row.points === sorted[index - 1].points
-        ? sorted[index - 1].rank
-        : index + 1
-    }));
+  const rankedRows = rows.map(row => ({ ...row, points: Number(row.total_points || 0) }));
   const rankSnapshot = rankedRows.map(row => `${row.username}:${row.rank}`).join("|");
   useEffect(() => {
     if (!rankSnapshot || loading) return;
@@ -223,7 +231,7 @@ function Announcements() {
 function NotFound() { return <Shell><main className="login-page"><h1>404<br/><em>OUT OF BOUNDS.</em></h1><Link className="button button-red" to="/">RETURN HOME</Link></main></Shell>; }
 
 export default function App() {
-  return <AuthProvider><Routes>
+  return <AuthProvider><Suspense fallback={<main className="route-loading" role="status">Loading page…</main>}><Routes>
     <Route path="/" element={<Home/>}/>
     <Route path="/register" element={<Navigate to="/login" replace/>}/>
     <Route path="/login" element={<Login/>}/>
@@ -241,5 +249,5 @@ export default function App() {
     <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace/>}/>
     <Route path="/admin" element={<Navigate to="/admin/dashboard" replace/>}/>
     <Route path="*" element={<NotFound/>}/>
-  </Routes></AuthProvider>;
+  </Routes></Suspense></AuthProvider>;
 }

@@ -16,6 +16,10 @@
     { "source": "/word-puzzles", "destination": "/app.html" },
     { "source": "/word-puzzles/", "destination": "/app.html" },
     { "source": "/draw-and-guess", "destination": "/app.html" },
+    { "source": "/reflex", "destination": "/app.html" },
+    { "source": "/reflex/", "destination": "/app.html" },
+    { "source": "/reflex/stages", "destination": "/app.html" },
+    { "source": "/reflex/stage/:stage", "destination": "/app.html" },
     { "source": "/draw-and-guess/", "destination": "/app.html" }
   ]
 }

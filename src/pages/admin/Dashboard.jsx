@@ -17,6 +17,7 @@ const SECTIONS = [
   ["draw-prompts", "Draw prompts", Pencil],
   ["submissions", "Submissions", ClipboardList],
   ["scores", "Score audit", Trophy],
+  ["reflex", "REFLEX recovery", Activity],
   ["announcements", "Announcements", Bell]
 ];
 const EMPTY_CHALLENGE = {
@@ -284,10 +285,143 @@ export default function AdminDashboard() {
         {section === "draw-prompts" && <DrawPromptsPanel busy={busy}/>}
         {section === "submissions" && <SubmissionsPanel {...panelProps}/>}
         {section === "scores" && <ScoresPanel {...panelProps}/>}
+        {section === "reflex" && <ReflexRecoveryPanel busy={busy} setBusy={setBusy} setActionError={setActionError} setNotice={setNotice}/>}
         {section === "announcements" && <AnnouncementsPanel {...panelProps}/>}
       </div>
     </div>
   </main>;
+}
+
+function ReflexRecoveryPanel({ busy, setBusy, setActionError, setNotice }) {
+  const [overview, setOverview] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reason, setReason] = useState({});
+  const [pendingId, setPendingId] = useState("");
+  const [reviews, setReviews] = useState([]);
+  const [reviewForm, setReviewForm] = useState({});
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const { data, error: rpcError } = await supabase.rpc("reflex_admin_get_overview");
+    if (rpcError) setError(rpcError.message || "REFLEX recovery queue could not be loaded.");
+    else {
+      setOverview(data);
+      const setId = data?.competition?.benchmark_set_id;
+      if (setId) {
+        const { data: reviewRows, error: reviewError } = await supabase.rpc("reflex_admin_get_calibration_reviews", { p_set_id: setId });
+        if (reviewError) setError(reviewError.message || "Calibration review history could not be loaded.");
+        else setReviews(reviewRows || []);
+      } else setReviews([]);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => { void load(); }, [load]);
+
+  async function resolve(request, decision) {
+    const note = (reason[request.request_id] || "").trim();
+    if (note.length < 3) {
+      setError("Enter an audit reason of at least three characters before resolving this request.");
+      return;
+    }
+    setBusy(true);
+    setPendingId(request.request_id);
+    setActionError("");
+    setNotice("");
+    setError("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("reflex_admin_resolve_recovery", {
+        p_request_id: request.request_id,
+        p_decision: decision,
+        p_reason: note
+      });
+      if (rpcError) throw rpcError;
+      if (!data?.ok) throw new Error("The recovery decision was not recorded.");
+      setNotice(`REFLEX recovery ${decision.replaceAll("_", " ")} recorded.`);
+      setReason(current => ({ ...current, [request.request_id]: "" }));
+      await load();
+    } catch (nextError) {
+      setError(errorMessage(nextError));
+    } finally {
+      setPendingId("");
+      setBusy(false);
+    }
+  }
+
+  async function recordReview(benchmark) {
+    const form = reviewForm[benchmark.stage] || {};
+    let strata;
+    try { strata = JSON.parse(form.deviceStrata || "[]"); }
+    catch { setError("Device strata must be valid JSON, such as an array of device/network group objects."); return; }
+    setBusy(true);
+    setError("");
+    try {
+      const { error: rpcError } = await supabase.rpc("reflex_admin_record_calibration_review", {
+        p_set_id: overview.competition.benchmark_set_id,
+        p_stage: benchmark.stage,
+        p_evidence_sha256: form.evidenceSha256 || "",
+        p_evidence_reference: form.evidenceReference || "",
+        p_sample_size: Number(form.sampleSize || 0),
+        p_device_strata: strata,
+        p_review_notes: form.notes || "",
+        p_approved: Boolean(form.approved)
+      });
+      if (rpcError) throw rpcError;
+      setNotice(`Stage ${String(benchmark.stage).padStart(2, "0")} calibration review recorded.`);
+      await load();
+    } catch (nextError) { setError(errorMessage(nextError)); }
+    finally { setBusy(false); }
+  }
+
+  function editReview(stage, key, value) {
+    setReviewForm(current => ({ ...current, [stage]: { ...current[stage], [key]: value } }));
+  }
+
+  return <section className="admin-workspace">
+    <PanelTitle kicker="GAME 04 / AUDITABLE RECOVERY" title="REFLEX RECOVERY." description="Review technical failure requests. Each decision is validated and recorded by the database." action={<button className="button button-ghost" type="button" onClick={() => void load()} disabled={loading || busy}><RefreshCw size={14}/> REFRESH</button>}/>
+    {error && <div className="alert error" role="alert">{error}</div>}
+    {loading ? <AdminTableSkeleton/> : (overview?.pending_recoveries || []).length === 0 ? <EmptyMessage title="NO PENDING REQUESTS" text="New technical recovery requests will appear here."/> : <div className="admin-work-card admin-table-card"><div className="admin-card-heading"><div><span className="section-kicker">PLAYER REQUESTS</span><h2>RECOVERY QUEUE <small>{overview.pending_recoveries.length}</small></h2></div></div>
+      <div className="reflex-admin-recovery-list">{overview.pending_recoveries.map(request => <article className="admin-work-card reflex-admin-recovery" key={request.request_id}>
+        <div className="admin-card-heading"><div><span className="section-kicker">STAGE {String(request.stage).padStart(2, "0")} / ATTEMPT {request.attempt_number}</span><h3>@{request.username}</h3></div><time>{formatDate(request.requested_at)}</time></div>
+        <p><strong>{statusLabel(request.category)}:</strong> {request.description}</p>
+        <small>Server progress: {request.raw_progress_taps} rounds · {request.progress_mistakes} mistakes</small>
+        <label>Resolution reason<textarea minLength={3} maxLength={500} value={reason[request.request_id] || ""} onChange={event => setReason(current => ({ ...current, [request.request_id]: event.target.value }))}/></label>
+        <div className="admin-form-actions">
+          <button className="button button-ghost" type="button" disabled={busy} onClick={() => void resolve(request, "approved_resume")}>APPROVE RESUME</button>
+          <button className="button button-red" type="button" disabled={busy} onClick={() => void resolve(request, "approved_recredit")}>APPROVE RE-CREDIT</button>
+          <button className="link-btn danger" type="button" disabled={busy} onClick={() => void resolve(request, "denied")}>DENY</button>
+        </div>
+        {pendingId === request.request_id && <p role="status">Saving audited decision…</p>}
+      </article>)}</div>
+    </div>}
+    {!loading && <div className="admin-work-card admin-table-card reflex-calibration-admin"><div className="admin-card-heading"><div><span className="section-kicker">LAUNCH GATE / SELECTED BENCHMARK SET</span><h2>CALIBRATION EVIDENCE</h2></div></div>
+      {!overview?.competition?.benchmark_set_id ? <p>No benchmark set is selected. Calibration cannot be reviewed yet.</p> : (() => {
+        const selected = (overview.benchmark_sets || []).find(item => item.id === overview.competition.benchmark_set_id);
+        return <div className="reflex-calibration-list">{Array.from({ length: 6 }, (_, index) => {
+          const stage = index + 1;
+          const benchmark = (selected?.benchmarks || []).find(item => Number(item.stage) === stage);
+          const prior = reviews.find(item => Number(item.stage) === stage);
+          const form = reviewForm[stage] || {};
+          return <article className="admin-work-card reflex-admin-recovery" key={stage}>
+            <div className="admin-card-heading"><div><span className="section-kicker">STAGE {String(stage).padStart(2, "0")}</span><h3>{benchmark ? `${Number(benchmark.gold_ms) / 1000}s gold · ${Number(benchmark.cutoff_ms) / 1000}s cutoff` : "Benchmark values not set"}</h3></div><StatusBadge status={prior ? (prior.current_benchmark ? (prior.approved ? "approved" : "rejected") : "stale") : "not reviewed"}/></div>
+            {prior && <p>Latest review: {prior.sample_size} participants · {formatDate(prior.reviewed_at)} · evidence {prior.evidence_sha256}</p>}
+            {benchmark && <>
+              <label>Evidence SHA-256<input value={form.evidenceSha256 || ""} onChange={event => editReview(stage, "evidenceSha256", event.target.value)} maxLength={64} autoComplete="off"/></label>
+              <label>Evidence reference<input value={form.evidenceReference || ""} onChange={event => editReview(stage, "evidenceReference", event.target.value)} maxLength={1000} placeholder="Restricted evidence file or report identifier"/></label>
+              <label>Participant sample size<input type="number" min="1" value={form.sampleSize || ""} onChange={event => editReview(stage, "sampleSize", event.target.value)}/></label>
+              <label>Device/network strata (JSON)<textarea rows="3" value={form.deviceStrata || ""} onChange={event => editReview(stage, "deviceStrata", event.target.value)} placeholder='[{"device":"...","network":"...","participants":0}]'/></label>
+              <label>Review notes<textarea rows="3" minLength={3} maxLength={2000} value={form.notes || ""} onChange={event => editReview(stage, "notes", event.target.value)}/></label>
+              <label className="admin-checkbox"><input type="checkbox" checked={Boolean(form.approved)} onChange={event => editReview(stage, "approved", event.target.checked)}/> Approve this evidence review</label>
+              <button className="button button-ghost" type="button" disabled={busy} onClick={() => void recordReview(benchmark)}>RECORD APPEND-ONLY REVIEW</button>
+            </>}
+          </article>;
+        })}</div>;
+      })()}
+      <p className="stage-footnote">Recording a review does not launch REFLEX. The database launch RPC checks that the latest approved evidence review matches the exact current benchmark values for all six stages.</p>
+    </div>}
+  </section>;
 }
 
 function OverviewPanel({ data, loading, totals, playerById, gameById, onNavigate }) {
