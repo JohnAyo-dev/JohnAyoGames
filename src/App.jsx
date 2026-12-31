@@ -12,6 +12,8 @@ import Trivia from "./pages/Trivia.jsx";
 import Wordsmith from "./pages/Wordsmith.jsx";
 import DrawGuess from "./pages/DrawGuess.jsx";
 import Reflex from "./pages/Reflex.jsx";
+import ReflexStagePlay from "./pages/reflex/StagePlay.jsx";
+import ReflexStageHub from "./pages/reflex/StageHub.jsx";
 import PlayerDashboard from "./pages/player/Dashboard.jsx";
 import AdminDashboard from "./pages/admin/Dashboard.jsx";
 import { LeaderboardSkeleton } from "./components/common/LoadingSkeletons.jsx";
@@ -232,6 +234,8 @@ export default function App() {
     <Route path="/wordsmith" element={<ProtectedRoute role="player"><Wordsmith/></ProtectedRoute>}/>
     <Route path="/draw-and-guess" element={<ProtectedRoute role="player"><DrawGuess/></ProtectedRoute>}/>
     <Route path="/reflex" element={<ProtectedRoute role="player"><Reflex/></ProtectedRoute>}/>
+    <Route path="/reflex/stages" element={<ProtectedRoute role="player"><ReflexStageHub/></ProtectedRoute>}/>
+    <Route path="/reflex/stage/:stage" element={<ProtectedRoute role="player"><ReflexStagePlay/></ProtectedRoute>}/>
     <Route path="/word-puzzles" element={<ProtectedRoute role="player"><Wordsmith/></ProtectedRoute>}/>
     <Route path="/admin/dashboard" element={<ProtectedRoute role="admin"><AdminDashboard/></ProtectedRoute>}/>
     <Route path="/dashboard" element={<Navigate to="/player/dashboard" replace/>}/>

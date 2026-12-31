@@ -86,8 +86,8 @@ export default function PlayerDashboard() {
     max_points: 100, preview: true
   });
   if (!challengeGames.some(game => game.slug === "reflex")) challengeGames.push({
-    id: "reflex-preview", slug: "reflex", title: "REFLEX", category: "GAME 04 / IN DEVELOPMENT",
-    description: "Quick Trigger is being integrated. Official attempts open after mechanics approval and benchmark calibration.",
+    id: "reflex-preview", slug: "reflex", title: "REFLEX", category: "GAME 04 / COMPETITION GATED",
+    description: "Six sequential stages with two server-recorded attempts each. Official play opens after benchmark calibration and organiser launch.",
     max_points: 600, preview: true
   });
   const hasAnyVerifiedScores = leaderboard.some(row => Number(row.games_scored || 0) > 0);
@@ -144,7 +144,7 @@ export default function PlayerDashboard() {
           {challengeGames.map((game, index) => {
             const score = game.preview ? null : scores.find(item => item.game_id === game.id);
             const canPlay = ["trivia", "wordsmith", "draw-and-guess", "reflex"].includes(game.slug);
-            const gameRoute = game.slug === "wordsmith" ? "/wordsmith" : game.slug === "draw-and-guess" ? "/draw-and-guess" : game.slug === "reflex" ? "/reflex" : "/trivia";
+            const gameRoute = game.slug === "wordsmith" ? "/wordsmith" : game.slug === "draw-and-guess" ? "/draw-and-guess" : game.slug === "reflex" ? "/reflex/stages" : "/trivia";
             return <article className={`player-challenge-row${game.preview ? " player-challenge-preview" : ""}`} key={game.id}>
               <div className="player-challenge-index">{game.preview ? (game.slug === "reflex" ? "04" : "03") : String(game.day_number || index + 1).padStart(2, "0")}</div>
               <div className="player-challenge-copy">
