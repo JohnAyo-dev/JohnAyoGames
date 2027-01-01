@@ -40,20 +40,30 @@ export default function PlayerDashboard() {
           .select("game_id,points,verified_at")
           .eq("player_id", profile.id)
           .not("verified_at", "is", null),
-        supabase.from("leaderboard_precise")
+        supabase.from("leaderboard")
           .select("rank,username,total_points,games_scored,first_place_finishes")
           .order("rank", { ascending: true })
           .order("username", { ascending: true })
       ]);
+      let leaderboardRows = leaderboardRes.data || [];
+      let leaderboardLoadError = leaderboardRes.error;
+      if (leaderboardLoadError) {
+        const fallback = await supabase.from("leaderboard_precise")
+          .select("rank,username,total_points,games_scored,first_place_finishes")
+          .order("rank", { ascending: true })
+          .order("username", { ascending: true });
+        leaderboardRows = fallback.data || [];
+        leaderboardLoadError = fallback.error;
+      }
 
       if (!active) return;
       setGames(gamesRes.data || []);
       setScores(scoresRes.data || []);
-      setLeaderboard(leaderboardRes.data || []);
+      setLeaderboard(leaderboardRows);
       setPageError(gamesRes.error || scoresRes.error
         ? "Some player-home data could not be loaded. Try refreshing the page."
         : "");
-      setLeaderboardError(leaderboardRes.error
+      setLeaderboardError(leaderboardLoadError
         ? "Official standings could not be loaded. Try again shortly."
         : "");
       setLoading(false);
@@ -92,7 +102,7 @@ export default function PlayerDashboard() {
   });
   const hasAnyVerifiedScores = leaderboard.some(row => Number(row.games_scored || 0) > 0);
   const totalPoints = playerStanding ? Number(playerStanding.total_points || 0) : 0;
-  const rank = playerStanding ? String(playerStanding.rank).padStart(2, "0") : "—";
+  const rank = playerStanding ? String(playerStanding.rank).padStart(2, "0") : "-";
 
   async function handleSignOut() {
     await signOut();

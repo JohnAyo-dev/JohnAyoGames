@@ -23,7 +23,7 @@ function rpc(name, args) {
 }
 
 function StagePrompt({ stage, prompt, send, busy, memoryBlank }) {
-  if (!prompt) return <p role="status">Loading the next server challenge…</p>;
+  if (!prompt) return <p role="status">Loading the next server challenge.</p>;
   if (stage === 2) return <>
     <p className="stage-instruction">Select the colour named by the prompt.</p>
     <h2 className="stage-prompt">{prompt.label}</h2>
@@ -34,7 +34,7 @@ function StagePrompt({ stage, prompt, send, busy, memoryBlank }) {
     </div>
   </>;
   if (stage === 3) return <>
-    <p className="stage-instruction">GROUP {prompt.group} OF 3 · Choose HIT for a target symbol or PASS for a decoy.</p>
+    <p className="stage-instruction">GROUP {prompt.group} OF 3 / Choose HIT for a target symbol or PASS for a decoy.</p>
     <div className="rapid-symbol" aria-label={prompt.symbol_label}>{prompt.symbol || "?"}</div>
     <div className="stage-action-row"><button type="button" disabled={busy} onClick={() => send("hit")}>HIT</button><button type="button" disabled={busy} onClick={() => send("pass")}>PASS</button></div>
   </>;
@@ -59,7 +59,7 @@ function StagePrompt({ stage, prompt, send, busy, memoryBlank }) {
   if (stage === 6) return <>
     <p className="stage-instruction">Move at most one lane. Avoid both blocked lanes in every row.</p>
     <div className="dodge-course" aria-label={`${prompt.beats} beat obstacle course`}>
-      {(prompt.rows || []).map((row, index) => <div key={index} className="dodge-row"><span>BEAT {index + 1}</span>{[0, 1, 2, 3].map(lane => { const blocked = row.blocked?.includes(lane); return <i key={lane} className={blocked ? "blocked" : "open"} aria-label={`Lane ${lane + 1}: ${blocked ? "blocked" : "open"}`}>{blocked ? "×" : "○"}</i>; })}</div>)}
+      {(prompt.rows || []).map((row, index) => <div key={index} className="dodge-row"><span>BEAT {index + 1}</span>{[0, 1, 2, 3].map(lane => { const blocked = row.blocked?.includes(lane); return <i key={lane} className={blocked ? "blocked" : "open"} aria-label={`Lane ${lane + 1}: ${blocked ? "blocked" : "open"}`}>{blocked ? "" : ""}</i>; })}</div>)}
     </div>
     <div className="lane-pad" aria-label="Choose your lane for this beat">{[0, 1, 2, 3].map(lane => <button key={lane} type="button" disabled={busy} aria-label={`Lane ${lane + 1}`} onClick={() => send(lane)}>{lane + 1}</button>)}</div>
     <small className="lane-status">Current lane: {Number(prompt.current_lane ?? 1) + 1}</small>
@@ -222,16 +222,16 @@ export default function StagePlay() {
     <header className="topbar"><Link to="/" className="brand"><span className="brand-mark">JG</span><span>JOHNAYO <b>GAMES</b></span></Link><nav aria-label="Main navigation"><Link to="/player/dashboard" className="nav-login">PLAYER HOME</Link><Link to="/leaderboard" className="nav-login">LEADERBOARD</Link><button className="nav-cta" type="button" onClick={signOut}>SIGN OUT <ArrowRight size={14}/></button></nav></header>
     <main className="reflex-page stage-reflex-page">
       <div className="section-kicker">SEASON 01 / GAME 04 / STAGE {String(stage).padStart(2, "0")}</div>
-      <div className="reflex-heading"><div><h1>RE<span>F</span>LEX.</h1><p>{config?.name || "Unknown stage"} · {REFLEX_DIFFICULTY[stage]}</p><small>Signed in as {profile?.display_name || profile?.full_name || profile?.username}</small></div><div className="reflex-total"><span>ATTEMPT</span><strong>{attempt?.attempt_number || "—"}</strong><small>OF 2</small></div></div>
+      <div className="reflex-heading"><div><h1>RE<span>F</span>LEX.</h1><p>{config?.name || "Unknown stage"} / {REFLEX_DIFFICULTY[stage]}</p><small>Signed in as {profile?.display_name || profile?.full_name || profile?.username}</small></div><div className="reflex-total"><span>ATTEMPT</span><strong>{attempt?.attempt_number || "-"}</strong><small>OF 2</small></div></div>
       {notice && <div className="alert error" role="status">{notice}</div>}
       <section className="reflex-arena stage-arena" aria-live="polite">
         <div className="reflex-arena-top"><span>STAGE {String(stage).padStart(2, "0")} / {config?.name?.toUpperCase()}</span><span>{active ? `ROUND ${Math.min(progress + 1, rounds)} OF ${rounds}` : state?.status?.toUpperCase() || "LOADING"}</span></div>
         <div className="stage-metrics"><span>{mistakes} mistakes</span><span>{mistakes * 2}s penalty</span><span>{syncing ? "Sync pending" : "Synced"}</span>{recoveryPending && <span>Recovery under review</span>}</div>
-        {!active && !result && <div className="reflex-arena-intro"><Timer/><h2>{canStart ? "READY WHEN YOU ARE." : "STAGE LOCKED OR NOT OPEN"}</h2><p>Two official attempts are recorded by the server. Correctness, mistakes, elapsed time and score are validated server-side.</p><button className="button button-red" type="button" disabled={!canStart || busy} onClick={start}>{busy ? "CONNECTING…" : "START OFFICIAL ATTEMPT"}<ArrowRight size={15}/></button></div>}
+        {!active && !result && <div className="reflex-arena-intro"><Timer/><h2>{canStart ? "READY WHEN YOU ARE." : "STAGE LOCKED OR NOT OPEN"}</h2><p>Two official attempts are recorded by the server. Correctness, mistakes, elapsed time and score are validated server-side.</p><button className="button button-red" type="button" disabled={!canStart || busy} onClick={start}>{busy ? "CONNECTING..." : "START OFFICIAL ATTEMPT"}<ArrowRight size={15}/></button></div>}
         {active && <div className="stage-game"><StagePrompt stage={stage} prompt={prompt} send={send} busy={busy || syncing || recoveryPending} memoryBlank={memoryBlank}/><div className="stage-progress" aria-label={`Progress ${progress} of ${rounds}`}><span style={{ width: `${Math.min(100, progress / rounds * 100)}%` }}/></div>{recoveryPending && <p role="status">Play is paused while the organiser reviews your technical recovery request.</p>}{syncing && navigator.onLine && <button type="button" className="stage-secondary" disabled={busy} onClick={() => void flushOutbox()}>RETRY SYNC</button>}</div>}
-        {result && <div className="reflex-result"><ShieldCheck/><h2>ATTEMPT RECORDED</h2><p>Raw {(result.raw_completion_ms / 1000).toFixed(2)}s · {result.mistake_count} mistakes · adjusted {(result.adjusted_completion_ms / 1000).toFixed(2)}s</p><strong>{result.score} / 100</strong>{state?.can_start && <button className="button button-red" type="button" disabled={busy} onClick={start}>START OFFICIAL ATTEMPT 2 <ArrowRight size={15}/></button>}<p>Both official attempts are required before the next stage unlocks.</p></div>}
+        {result && <div className="reflex-result"><ShieldCheck/><h2>ATTEMPT RECORDED</h2><p>Raw {(result.raw_completion_ms / 1000).toFixed(2)}s / {result.mistake_count} mistakes / adjusted {(result.adjusted_completion_ms / 1000).toFixed(2)}s</p><strong>{result.score} / 100</strong>{state?.can_start && <button className="button button-red" type="button" disabled={busy} onClick={start}>START OFFICIAL ATTEMPT 2 <ArrowRight size={15}/></button>}<p>Both official attempts are required before the next stage unlocks.</p></div>}
         {active && !recoveryPending && (!recoveryOpen ? <button type="button" className="reflex-recovery" disabled={busy} onClick={() => setRecoveryOpen(true)}>REPORT A TECHNICAL FAILURE</button> : <form className="reflex-recovery-form" onSubmit={requestRecovery}><label htmlFor="stage-recovery-category">Issue type</label><select id="stage-recovery-category" value={recoveryCategory} onChange={event => setRecoveryCategory(event.target.value)}><option value="device_fault">Device fault</option><option value="browser_crash">Browser crash</option><option value="network_outage">Network outage</option><option value="other">Other</option></select><label htmlFor="stage-recovery-description">Describe what happened</label><textarea id="stage-recovery-description" minLength={3} maxLength={1000} required value={recoveryText} onChange={event => setRecoveryText(event.target.value)} /><div><button className="reflex-recovery" type="button" onClick={() => setRecoveryOpen(false)}>CANCEL</button><button className="button button-ghost" type="submit" disabled={busy || recoveryText.trim().length < 3}>SEND FOR REVIEW</button></div></form>)}
-        <p className="stage-footnote">Official completion time uses server receipt timestamps. Offline actions stay buffered until received; their client timestamps are not used for scoring.</p>
+        <p className="stage-footnote">Official time uses server receipt time, less organiser-approved recovery pauses. Time before a recovery request or after a denied request counts. Offline actions stay buffered; client timestamps never set the score.</p>
       </section>
       <div className="stage-back"><Link to="/reflex/stages">RETURN TO REFLEX STATUS <ArrowRight size={14}/></Link></div>
     </main>

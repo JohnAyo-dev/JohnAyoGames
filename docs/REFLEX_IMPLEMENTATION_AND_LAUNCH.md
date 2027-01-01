@@ -5,6 +5,7 @@
 - `supabase/migrations/021_reflex.sql` owns the competition tables, benchmark snapshots, player state, original Stage 01 RPCs, admin recovery, and the original REFLEX leaderboard. It remains unedited.
 - `supabase/migrations/022_reflex_stages_02_06.sql` adds the private stage runtime/event ledger, server challenge generation and validation for Stages 02–06, precise score ledgers/views, and a sanitized state RPC response for those stages.
 - `supabase/migrations/20261231220659_reflex_calibration_launch_gate.sql` adds append-only calibration review records and prevents launch unless the latest approval for each stage matches that stage's current benchmark values.
+- `supabase/migrations/20270101010653_reflex_approved_recovery_pause.sql` subtracts server-recorded recovery windows from Stages 02–06 completion time only after organiser-approved resume. Stage 01 is not changed.
 - `src/pages/Reflex.jsx` remains the existing Stage 01 screen. The additional stage hub and stage play screens are in `src/pages/reflex/StageHub.jsx` and `src/pages/reflex/StagePlay.jsx`.
 - Stage definitions live in `src/reflex/stageCatalog.js`. `/reflex/stages` is the stage status hub; `/reflex/stage/:stage` is the Stage 02–06 player interface. `vercel.json` routes deep links to the SPA entry point.
 - The existing admin console has a REFLEX section for recovery resolution and per-stage benchmark evidence review. It uses the existing admin-only RPCs; player-facing routes cannot invoke these operations.
@@ -45,7 +46,7 @@ Each action carries a UUID event ID and challenge round. `reflex_stage_events` s
 
 Unacknowledged browser actions are persisted in local storage as an ordered outbox and retried serially after reconnect. The outbox does not attach or trust client timestamps. A queued input is not official until the server accepts it. Server challenge round/state validation rejects stale or reordered inputs. The browser refresh path reads server state and reconstructs current progress.
 
-No Stage 02–06 wall-clock attempt deadline is added. A player may pause or return later; the elapsed time includes the pause. A technical problem can be reported with the existing recovery RPC. Pending recovery does not unlock a stage or create a slot. An administrator may approve resume, deny, or recredit under the existing cap. Recredit voids the invalid attempt and creates a replacement in the same attempt-number slot; the additive migration's insert trigger regenerates a fresh challenge/runtime for that replacement.
+No Stage 02–06 wall-clock attempt deadline is added. A player may return later. Official raw time is server wall time from attempt creation to final accepted input minus each organiser-approved recovery interval. A recovery interval begins at the server-recorded request time and ends at the server-recorded approval time. Time before the request still counts; denied requests do not pause time. Pending recovery freezes input. An administrator may approve resume, deny, or recredit under the existing cap. Recredit voids the invalid attempt and creates a replacement in the same attempt-number slot; the additive migration's insert trigger regenerates a fresh challenge/runtime for that replacement.
 
 Recovery eligibility is based on an auditable technical condition and organiser review, not a client clock: server clock regression is automatically flagged; a failed RPC remains in the persistent outbox and is retried idempotently; a refresh or short disconnect alone does not consume another slot or grant a recredit. The player may submit a recovery request while the attempt is open. A pending request freezes stage inputs server-side until an organiser approves resume, approves recredit, or denies it. There is no arbitrary outage-duration cutoff because REFLEX has no overall deadline. A forward server clock jump cannot be reliably distinguished from a player pause with the current database clock; this remains a launch risk.
 
@@ -70,6 +71,7 @@ New player RPCs:
 - `reflex_stage_action(attempt_id, event_id, action)` validates one server-timed stage input, records an idempotent event, advances authoritative state, and finalizes/scorers the attempt when complete.
 - `reflex_admin_get_stage_audit(attempt_id)` is admin-checked and returns the attempt seed/challenge plus ordered accepted events for review.
 - `reflex_admin_get_calibration_reviews(set_id)` and `reflex_admin_record_calibration_review(...)` are admin-checked. Each review binds a SHA-256 evidence reference and review metadata to a hash of that stage's exact benchmark row. A later benchmark edit makes that review stale. `reflex_admin_launch()` requires six current approved reviews.
+- Organiser-approved recovery pause windows remain in `reflex_recovery_requests` with server request/resolution timestamps and the existing audit record. A before-update trigger subtracts only approved-resume intervals and recomputes the authoritative score for Stages 02–06.
 
 Existing RLS denies browser table access. Stage challenge payloads and runtime data have no authenticated/anonymous grants. The replacement `reflex_get_state()` preserves the Stage 01 response and removes the legacy `config` field for Stages 02–06, which otherwise would expose private challenge payloads. Helper and trigger functions have explicit PUBLIC/anon/authenticated execution revocations; only the player RPCs and leaderboard views receive client grants.
 
@@ -80,21 +82,22 @@ Run:
 ```powershell
 npm.cmd run test:reflex
 npm.cmd run build
-# After migrations 001-022 and 20261231220659 are applied to a disposable local/staging DB:
+# After migrations 001-022 and timestamped 20261231220659/20270101010653 migrations are applied to a disposable local/staging DB:
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/022_reflex_stage_contract.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/023_reflex_launch_gate_contract.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/024_reflex_approved_recovery_pause_contract.sql
 ```
 
 `test:reflex` exercises the existing Quick Trigger rule/scoring mirror and the new stage catalog. The SQL contract file checks deterministic generated challenge structures and privilege/RLS contracts. The production Vite build verifies JSX/module compilation. The new SQL RPC paths have not been runtime-tested in this environment because no disposable local PostgreSQL/Supabase runtime is available. A Supabase local stack or isolated staging project is required before launch for SQL migration, RPC, concurrency, RLS, event replay, recovery, and end-to-end tests.
 
 Required integration tests before launch:
 
-1. Apply migrations 001–022 and 20261231220659 to a disposable database and test migration rollback/forward behavior.
+1. Apply migrations 001–022 and timestamped migrations 20261231220659 and 20270101010653 to a disposable database and test migration rollback/forward behavior.
 2. Exercise each stage's exact round count, mistake behavior, server timing, scoring, both attempts, and selected best result.
 3. Test duplicate IDs with same and altered payloads, stale round IDs, concurrent attempts, stage skip, table reads/writes, and every SECURITY DEFINER grant as anon/authenticated/admin.
 4. Verify Stage 05 refresh during every symbol/blank phase and repeated memory-next requests; verify there is no second full-sequence preview.
 5. Verify deterministic Dodge generation has a valid route and wrong input yields a different seed/retry route at the same tier.
-6. Verify pending recovery blocks progression and admin resume/recredit/deny paths, including same-slot recredit and audit rows.
+6. Verify pending recovery blocks progression and admin resume/recredit/deny paths, including active-time subtraction only for approved resume, same-slot recredit, and audit rows.
 7. Verify exact normalized scores and both leaderboard views, including tied and incomplete players, then run all existing game/auth/dashboard regression tests.
 
 ## Benchmark calibration and release gate
@@ -105,7 +108,7 @@ Calibration must collect genuine attempts on budget/mid/high Android phones, iPh
 
 ## Deployment and rollback preparation
 
-1. Use a disposable Supabase local/staging database. Review and apply migration 022 and `20261231220659_reflex_calibration_launch_gate.sql` after 021 in that environment. Do not point development commands at production. Since the deployed migration history is unavailable, first confirm whether migration 022 has already been applied; if so, deploy a separately reviewed forward migration instead of editing/reapplying it.
+1. Use a disposable Supabase local/staging database. Review migration history, then apply 022 followed by `20261231220659_reflex_calibration_launch_gate.sql` and `20270101010653_reflex_approved_recovery_pause.sql`. Do not point development commands at production. Since deployed history is unavailable, first confirm whether migration 022 has already been applied; use a reviewed forward migration if it has.
 2. Run database tests, then deploy SQL/RPC/views and verify grants/RLS using anon, authenticated player, and admin test identities.
 3. Confirm environment values `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (or publishable key), and any existing Turnstile key are configured in Vercel. Never put a service-role key in Vite variables.
 4. Deploy the Vercel build after the database migration. Verify SPA deep links for `/reflex`, `/reflex/stages`, and `/reflex/stage/2` through `/reflex/stage/6`, plus login/dashboard/leaderboard.

@@ -121,19 +121,20 @@ function Leaderboard() {
     setLoading(true);
     setError("");
     try {
+      const baseSelect = "rank,username,total_points,games_scored,first_place_finishes";
       let { data, error: queryError } = await supabase
-        .from("leaderboard_precise")
-        .select("rank,username,total_points,games_scored,first_place_finishes")
+        .from("leaderboard")
+        .select(baseSelect)
         .order("rank", { ascending: true })
         .order("username", { ascending: true });
       if (queryError) {
-        const fallback = await supabase
-          .from("leaderboard")
-          .select("rank,username,total_points,games_scored,first_place_finishes")
+        const precise = await supabase
+          .from("leaderboard_precise")
+          .select(baseSelect)
           .order("rank", { ascending: true })
           .order("username", { ascending: true });
-        data = fallback.data;
-        queryError = fallback.error;
+        data = precise.data;
+        queryError = precise.error;
       }
       if (queryError) throw queryError;
       const standings = (data || []).map(row => ({
