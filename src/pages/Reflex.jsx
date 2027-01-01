@@ -7,11 +7,11 @@ import "./reflex.css";
 
 const STAGES = [
   ["Quick Trigger", "EASY", "React to eight randomly timed signals."],
-  ["Colour Rush", "EASY", "Mechanics pending approval."],
-  ["Rapid Fire", "MEDIUM", "Mechanics pending approval."],
-  ["Target Hunt", "MEDIUM", "Mechanics pending approval."],
-  ["Flash Memory", "HARD", "Mechanics pending approval."],
-  ["Dodge", "EXPERT", "Mechanics pending approval."]
+  ["Colour Rush", "EASY", "Match the named colour under pressure."],
+  ["Rapid Fire", "MEDIUM", "Choose HIT or PASS for each symbol."],
+  ["Target Hunt", "MEDIUM", "Find the matching target in a growing grid."],
+  ["Flash Memory", "HARD", "Watch the sequence, then repeat it."],
+  ["Dodge", "EXPERT", "Move one lane to avoid blocked paths."]
 ];
 
 function rpc(name, args) {
@@ -222,7 +222,7 @@ export default function Reflex() {
       {loading ? <div className="reflex-loading" role="status">Loading your official game state.</div> : <>
         <section className="reflex-rules">
           <div><Zap/><h2>QUICK TRIGGER / STAGE 01</h2><p>Complete eight rounds. Press once the target appears. A press before the signal is a mistake and adds two seconds.</p></div>
-          <ul><li>Two official attempts; both are recorded.</li><li>Your faster adjusted time sets the stage result.</li><li>Stages unlock in order. Later stage mechanics are awaiting approval.</li></ul>
+          <ul><li>Two official attempts; both are recorded.</li><li>Your faster adjusted time sets the stage result.</li><li>Stages unlock in order after both attempts are resolved.</li></ul>
         </section>
         <section className="reflex-arena" aria-live="polite">
           <div className="reflex-arena-top"><span>STAGE 01 / QUICK TRIGGER</span><span>{active ? `ROUND ${Math.min(round, 8)} OF 8` : stageOne?.status?.toUpperCase() || "AVAILABLE"}</span></div>
